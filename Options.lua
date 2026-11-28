@@ -56,6 +56,8 @@ function ns:BuildOptions(db)
     })
 
     UI:Section(p, L.CFG_ROUTE)
+    UI:Check(p, L.CFG_TRAVEL_TIMES, L.CFG_TRAVEL_TIMES_TIP, function() return db.travelTimes ~= false end,
+        function(v) db.travelTimes = v; R() end)
     UI:Buttons(p, {
         { L.ROUTE_BTN, function() SlashCmdList.READYQUESTS("route") end, L.ROUTE_TIP },
         { L.CFG_ROUTE_HERE, function() SlashCmdList.READYQUESTS("route here") end, L.ROUTE_TIP_RIGHT },

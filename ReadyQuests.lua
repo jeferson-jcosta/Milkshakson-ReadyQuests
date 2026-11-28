@@ -31,7 +31,7 @@ local db
 local defaults = { shown = true, locked = false, lockSize = false, autoHide = true, point = nil, locale = nil,
     width = WIDTH, maxHeight = 400, fitHeight = true, showRewards = true, showPlace = true, showChain = true, showKind = true, showDistance = false, showTaxi = true, upgradeSource = "auto", goldMin = 0,
     tab = "ready", collapsed = {}, showObjectives = true, autoSwitch = true,
-    hideQuestie = true, hideBlizzard = true, hideQuestMaster = true, hideEllesmere = true, partners = true, partnersWhisper = true, collapsedWindow = false, avoidFDJ = true }
+    hideQuestie = true, hideBlizzard = true, hideQuestMaster = true, hideEllesmere = true, partners = true, partnersWhisper = true, collapsedWindow = false, avoidFDJ = true, travelTimes = true }
 local MIN_W, MIN_H, MAX_W, MAX_H = 220, 70, 800, 1200
 
 ---------------------------------------------------------------------------
@@ -146,26 +146,57 @@ local function SPF()
     if type(api) == "table" and (api.version == 1 or api.version == 2) then return api end
 end
 
-local etaCache = {}
+-- Shortest Path travel times. One route search can take 10-350 ms (seen in
+-- game 2026-11-28: 87% of ReadyQuests' time), so they never run inside a
+-- refresh: TravelSeconds returns the last known time and queues the quest; a
+-- worker runs one search every 0.4 s and refreshes once the queue is empty.
+-- A quest is searched again only after you moved ETA_MOVE yards (or it moved),
+-- and at most every ETA_MIN_AGE seconds.
+local eta = { cache = {}, queue = {}, queued = {}, running = false, MOVE = 80, MIN_AGE = 20, GAP = 0.4 }
+function eta.Run()
+    local job = table.remove(eta.queue, 1)
+    if not job then
+        eta.running = false
+        if ns.RequestRefresh then ns.RequestRefresh(false) end
+        return
+    end
+    eta.queued[job.id] = nil
+    local api = SPF()
+    if api and api.Estimate then
+        local t0 = debugprofilestop and debugprofilestop()
+        local ok, sec = pcall(api.Estimate, job.pmap, job.px, job.py, job.qmap, job.qx, job.qy)
+        if t0 and ns.perf then
+            local ms, P = debugprofilestop() - t0, ns.perf.spf
+            P.n, P.ms = P.n + 1, P.ms + ms
+            if ms > P.max then P.max = ms end
+        end
+        eta.cache[job.id] = { t = GetTime(), s = ok and type(sec) == "number" and sec or nil,
+            qkey = job.qkey, pc = job.pc, pwx = job.pwx, pwy = job.pwy }
+    end
+    C_Timer.After(eta.GAP, eta.Run)
+end
+
 local function TravelSeconds(q, pmap, px, py)
+    if db and db.travelTimes == false then return nil end
     local api = SPF()
     if not (api and api.Estimate and q.map and pmap and px) then return nil end
-    local key = q.id
-    local c = etaCache[key]
-    local now = GetTime()
-    -- route search is expensive: again only after 15 s and if you or the quest moved
-    local where = ("%d:%.3f:%.3f:%s:%s:%s"):format(pmap, px, py, tostring(q.map), tostring(q.x), tostring(q.y))
-    if c and (now - c.t < 15 or c.where == where) then return c.s end
-    local t0 = debugprofilestop and debugprofilestop()
-    local ok, s = pcall(api.Estimate, pmap, px, py, q.map, q.x, q.y)
-    if t0 and ns.perf then
-        local ms, P = debugprofilestop() - t0, ns.perf.spf
-        P.n, P.ms = P.n + 1, P.ms + ms
-        if ms > P.max then P.max = ms end
+    local id = q.id
+    local c = eta.cache[id]
+    local qkey = ("%s:%.3f:%.3f"):format(tostring(q.map), q.x or -1, q.y or -1)
+    if c and c.qkey ~= qkey then c = nil end -- the quest's spot changed (e.g. now ready)
+    local pc, pwx, pwy = WorldPos(pmap, px, py)
+    local fresh = c and (GetTime() - c.t < eta.MIN_AGE or (pc and c.pc == pc and c.pwx
+        and math.sqrt((pwx - c.pwx) ^ 2 + (pwy - c.pwy) ^ 2) < eta.MOVE))
+    if not fresh and not eta.queued[id] then
+        eta.queued[id] = true
+        eta.queue[#eta.queue + 1] = { id = id, pmap = pmap, px = px, py = py, qmap = q.map, qx = q.x, qy = q.y,
+            qkey = qkey, pc = pc, pwx = pwx, pwy = pwy }
+        if not eta.running then
+            eta.running = true
+            C_Timer.After(eta.GAP, eta.Run)
+        end
     end
-    s = ok and type(s) == "number" and s or nil
-    etaCache[key] = { t = now, s = s, where = where }
-    return s
+    return c and c.s or nil
 end
 
 local function FormatTime(s)
@@ -2184,6 +2215,7 @@ end)
 
 local pending = false
 ns.OnRewardsChanged = function() if RequestRefresh then RequestRefresh() end end
+ns.RequestRefresh = function(...) return RequestRefresh(...) end
 function RequestRefresh(rescan, full)
     if rescan then poiDirty = true end
     if full then poiWantFull = true end
