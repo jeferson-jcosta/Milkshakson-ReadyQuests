@@ -4,6 +4,17 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "2.14.1",
+      en = {
+        "**Lag fix:** in some zones the list could freeze the game for a moment. Shortest Path travel times are now worked out in the background, quest locations and rewards are no longer searched again on every quest update.",
+        "Options > Route: **Travel times and nearest-first order** can be turned off.",
+        "Options > Diagnostics > **Performance**: what the addon spends its time on.",
+      },
+      pt = {
+        "**Correção de lag:** em algumas zonas a lista podia travar o jogo por um instante. Os tempos de viagem do Shortest Path agora são calculados em segundo plano, e os locais e recompensas das quests não são mais procurados de novo a cada atualização.",
+        "Opções > Rota: **Tempos de viagem e ordem pelo mais perto** pode ser desligado.",
+        "Opções > Diagnóstico > **Desempenho**: no que o addon gasta tempo.",
+      } },
     { v = "2.14.0",
       en = {
         "**Alliance / Horde colors:** the window, its title and the partner box follow your faction (or the one you pick) — Options > Appearance. The window keeps its transparency.",
