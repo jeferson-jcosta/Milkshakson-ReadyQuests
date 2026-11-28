@@ -67,6 +67,7 @@ function ns:BuildOptions(db)
         { L.CFG_DBG_GENERAL, function() SlashCmdList.READYQUESTS("debug") end, L.CFG_DBG_TIP },
         { L.CFG_DBG_TAXI, function() SlashCmdList.READYQUESTS("debug taxi") end, L.CFG_DBG_TIP },
         { L.CFG_DBG_KIND, function() SlashCmdList.READYQUESTS("debug kind") end, L.CFG_DBG_TIP },
+        { L.CFG_DBG_PERF, function() SlashCmdList.READYQUESTS("debug perf") end, L.CFG_DBG_PERF_TIP },
     })
     UI:Buttons(p, {
         { L.CFG_LIST_CHAT, function() SlashCmdList.READYQUESTS("list") end },

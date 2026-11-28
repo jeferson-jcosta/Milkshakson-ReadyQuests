@@ -1,5 +1,9 @@
 # Changelog - Milkshakson - Ready Quests
 
+## Unreleased
+- **Fix: lag in some zones** (e.g. Riverglades). A quest the game shows on no map made every quest log update search every map of the continent (hundreds of map lookups several times a second). Now each update only looks at your map, your zone and the maps the quests were found on; the search over every map runs only when a quest is accepted / removed / turned in or you change zone, at most every 10 s, and a quest that is on no map is not searched again until something changes. XP gains no longer rescan quest locations, refreshes are grouped (0.5 s), the 2 s distance refresh is skipped while you stand still, and nothing is scanned while the window is turned off.
+- Options > Diagnostics > **Performance** (`/rq debug perf`): events received and time spent since the last check.
+
 ## 2.14.0
 - **About** button in Options: what the addon does and its commands, in your language (same text as the GitHub and CurseForge pages). MilkshaksonUI v11.
 - **Alliance / Horde theme** for the windows (Options > Appearance: my faction / Alliance blue / Horde red), like Trader and Phone.

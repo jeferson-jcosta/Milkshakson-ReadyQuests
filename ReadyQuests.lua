@@ -177,6 +177,31 @@ end
 -- Collect ready quests + turn-in locations
 ---------------------------------------------------------------------------
 local poiCache, poiDirty = {}, true
+-- Quests no full scan could place (questID -> ready state at that scan): not
+-- searched in every map again until the quest set, the zone or its state changes.
+local poiMissing, poiWantFull = {}, true
+local poiFullAt = -math.huge
+local POI_FULL_GAP = 10 -- seconds between two scans of every map
+
+-- Performance counters (/rq debug perf).
+local clock = debugprofilestop or function() return GetTime() * 1000 end
+local perf = { since = GetTime(), events = {}, refresh = { n = 0, ms = 0, max = 0 },
+    quick = { n = 0, ms = 0, max = 0, maps = 0 }, full = { n = 0, ms = 0, max = 0, maps = 0 }, skipped = 0 }
+ns.perf = perf
+local function Measure(t, ms, maps)
+    t.n, t.ms = t.n + 1, t.ms + ms
+    if ms > t.max then t.max = ms end
+    if maps then t.maps = t.maps + maps end
+end
+local function ResetPerf()
+    perf.since, perf.skipped = GetTime(), 0
+    wipe(perf.events)
+    for _, k in ipairs({ "refresh", "quick", "full" }) do
+        local t = perf[k]
+        t.n, t.ms, t.max = 0, 0, 0
+        if t.maps then t.maps = 0 end
+    end
+end
 
 local function IsReady(id)
     local ready = C_QuestLog.ReadyForTurnIn and C_QuestLog.ReadyForTurnIn(id)
@@ -185,38 +210,92 @@ local function IsReady(id)
 end
 
 -- questID -> { map, x, y } of the quest's POI (turn-in for ready quests,
--- objective area otherwise). Scans the player's own map first (also inside a
--- dungeon), then every zone, then dungeon/cave maps, and stops as soon as
--- every quest in the log has a location.
+-- objective area otherwise). Quick scan (every quest log change): the
+-- player's map, its zone and the maps the known POIs were listed on. Only
+-- quests still unplaced after that make it look at every zone and then the
+-- dungeon/cave maps, at most once every POI_FULL_GAP seconds, and a quest
+-- that is on no map is not searched again until something changes.
+local RequestRefresh
+local fullPending = false
 local function RebuildPOIs()
-    wipe(poiCache)
-    local wanted, missing = {}, 0
+    local t0 = clock()
+    local wanted, unplaced = {}, 0
     for i = 1, C_QuestLog.GetNumQuestLogEntries() do
         local info = C_QuestLog.GetInfo(i)
         if info and not info.isHeader and info.questID and info.questID > 0 then
-            wanted[info.questID] = true
-            missing = missing + 1
+            wanted[info.questID] = IsReady(info.questID) and true or false
         end
     end
+    for id in pairs(poiCache) do if wanted[id] == nil then poiCache[id] = nil end end
+    for id in pairs(poiMissing) do if wanted[id] == nil then poiMissing[id] = nil end end
+
     local pmap = C_Map.GetBestMapForUnit("player")
     local maps, seen = {}, {}
     local function add(m) if m and not seen[m] then seen[m] = true; maps[#maps + 1] = m end end
     add(pmap)
     add(ZoneOf(pmap))
-    for _, m in ipairs(AllMaps()) do add(m) end
+    for _, p in pairs(poiCache) do add(p.listedOn) end
 
-    for _, m in ipairs(maps) do
-        if missing <= 0 then break end
+    local found = {}
+    local function scan(m)
         local ok, list = pcall(C_QuestLog.GetQuestsOnMap, m)
-        if ok and list then
-            for _, poi in ipairs(list) do
-                local id = poi.questID
-                if id and wanted[id] and not poiCache[id] and poi.x and poi.y then
+        if not (ok and list) then return end
+        for _, poi in ipairs(list) do
+            local id = poi.questID
+            if id and wanted[id] ~= nil and not found[id] and poi.x and poi.y then
+                local p = poiCache[id]
+                if not (p and p.listedOn == m and p.rx == poi.x and p.ry == poi.y and p.ready == wanted[id]) then
                     local om, ox, oy = OwnerZone(m, poi.x, poi.y)
-                    poiCache[id] = { map = om, x = ox, y = oy, listedOn = m }
-                    missing = missing - 1
+                    p = { map = om, x = ox, y = oy, listedOn = m, rx = poi.x, ry = poi.y, ready = wanted[id] }
+                    poiCache[id] = p
+                end
+                found[id] = true
+                poiMissing[id] = nil
+            end
+        end
+    end
+    for _, m in ipairs(maps) do scan(m) end
+    -- A known POI whose map was scanned but no longer lists it has moved.
+    for id, p in pairs(poiCache) do
+        if not found[id] and (seen[p.listedOn] or p.ready ~= wanted[id]) then poiCache[id] = nil end
+    end
+    local need = {}
+    for id, ready in pairs(wanted) do
+        if not found[id] and not poiCache[id] then
+            if poiWantFull or poiMissing[id] == nil or poiMissing[id] ~= ready then
+                need[id] = true
+                unplaced = unplaced + 1
+            end
+        end
+    end
+    Measure(perf.quick, clock() - t0, #maps)
+
+    if unplaced > 0 then
+        local wait = poiFullAt + POI_FULL_GAP - GetTime()
+        if wait > 0 then
+            if not fullPending then
+                fullPending = true
+                C_Timer.After(wait + 0.1, function() if RequestRefresh then RequestRefresh(true) end fullPending = false end)
+            end
+        else
+            local t1, n = clock(), 0
+            poiFullAt = GetTime()
+            for _, m in ipairs(AllMaps()) do
+                if unplaced <= 0 then break end
+                if not seen[m] then
+                    seen[m] = true
+                    n = n + 1
+                    local before = {}
+                    for id in pairs(need) do before[id] = true end
+                    scan(m)
+                    for id in pairs(before) do
+                        if found[id] then need[id] = nil; unplaced = unplaced - 1 end
+                    end
                 end
             end
+            for id in pairs(need) do poiMissing[id] = wanted[id] end
+            poiWantFull = false
+            Measure(perf.full, clock() - t1, n)
         end
     end
     poiDirty = false
@@ -1946,8 +2025,22 @@ local function LayoutSignature(groups)
     return table.concat(t, ",")
 end
 
+local RefreshNow
 function Refresh()
     if not db then return end
+    local t0 = clock()
+    RefreshNow()
+    Measure(perf.refresh, clock() - t0)
+end
+function RefreshNow()
+    if not db.shown then
+        -- window turned off: no quest scan at all
+        frame:Hide()
+        ApplyTrackerHiding()
+        UpdateDock()
+        SyncUseButtons()
+        return
+    end
     if not tContains(ns.TABS, db.tab) then db.tab = "ready" end
     local newTop = TOP_BASE + ((searchOpen and not db.collapsedWindow) and SEARCH_H or 0)
     if newTop ~= TOP then
@@ -2081,21 +2174,32 @@ grip:SetScript("OnMouseUp", function()
 end)
 
 local pending = false
-local RequestRefresh
 ns.OnRewardsChanged = function() if RequestRefresh then RequestRefresh() end end
-function RequestRefresh(rescan)
+function RequestRefresh(rescan, full)
     if rescan then poiDirty = true end
+    if full then poiWantFull = true end
     if pending then return end
     pending = true
-    C_Timer.After(0.25, function()
+    C_Timer.After(0.5, function()
         pending = false
         Refresh()
     end)
 end
 
--- Distances change as you move: refresh every 2s while visible.
+-- Distances change as you move: refresh every 2s while visible, only when
+-- the player moved (standing still, nothing changes).
+local lastTickPos, lastTickAt = nil, 0
 C_Timer.NewTicker(2, function()
-    if frame:IsShown() then Refresh() end
+    if not frame:IsShown() then return end
+    local m, x, y = PlayerPos()
+    local key = tostring(m) .. ":" .. (x and ("%.4f:%.4f"):format(x, y) or "-")
+    if key == lastTickPos and GetTime() - lastTickAt < 20 then
+        perf.skipped = perf.skipped + 1
+        UpdateDock() -- cheap; the dock target can move or close
+        return
+    end
+    lastTickPos, lastTickAt = key, GetTime()
+    Refresh()
 end)
 
 ---------------------------------------------------------------------------
@@ -2139,9 +2243,17 @@ events:SetScript("OnEvent", function(_, event, arg1)
         return
     end
     if event == "UNIT_QUEST_LOG_CHANGED" and arg1 ~= "player" then return end
+    perf.events[event] = (perf.events[event] or 0) + 1
     if event == "PLAYER_ENTERING_WORLD" then allMaps = nil; ns:ResetPlaceCache() end
     if event == "PLAYER_LEVEL_UP" then ns:InvalidateRewards() end
-    RequestRefresh(true)
+    if event == "PLAYER_XP_UPDATE" or event == "PLAYER_LEVEL_UP" then
+        RequestRefresh(false) -- rewards / header only, POIs do not move
+    else
+        -- quest set or place changed: unplaced quests may be searched everywhere again
+        local full = event == "QUEST_ACCEPTED" or event == "QUEST_REMOVED" or event == "QUEST_TURNED_IN"
+            or event == "ZONE_CHANGED_NEW_AREA" or event == "PLAYER_ENTERING_WORLD"
+        RequestRefresh(true, full)
+    end
 end)
 
 ---------------------------------------------------------------------------
@@ -2345,6 +2457,28 @@ RunSlash = function(msg)
                     type(tag) == "table" and tostring(tag.worldQuestType) or "-", tostring(cls), tostring(sort), tostring(info.frequency)))
             end
         end
+    elseif msg == "debug perf" then
+        local secs = math.max(1, GetTime() - perf.since)
+        Say(("ReadyQuests %s, last %d s, map %s"):format(
+            tostring(C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata(ADDON, "Version") or "?"),
+            secs, tostring(C_Map.GetBestMapForUnit("player"))))
+        local ev = {}
+        for e, n in pairs(perf.events) do ev[#ev + 1] = { e, n } end
+        table.sort(ev, function(a, b) return a[2] > b[2] end)
+        for _, e in ipairs(ev) do Say(("  event %s: %d (%.1f/min)"):format(e[1], e[2], e[2] * 60 / secs)) end
+        local function line(name, t)
+            Say(("  %s: %d x, total %.1f ms, avg %.2f ms, max %.1f ms%s"):format(name, t.n, t.ms,
+                t.n > 0 and t.ms / t.n or 0, t.max, t.maps and (", maps " .. t.maps) or ""))
+        end
+        line("refresh", perf.refresh)
+        line("POI quick", perf.quick)
+        line("POI full", perf.full)
+        local cached, missing = 0, 0
+        for _ in pairs(poiCache) do cached = cached + 1 end
+        for _ in pairs(poiMissing) do missing = missing + 1 end
+        Say(("  idle ticks skipped %d, POIs %d, quests on no map %d, all maps %d"):format(
+            perf.skipped, cached, missing, #(allMaps or {})))
+        ResetPerf()
     elseif msg == "debug partners" then
         for _, l in ipairs(ns.PartnersDebug and ns:PartnersDebug() or {}) do Say(l) end
     elseif msg == "partners" then
