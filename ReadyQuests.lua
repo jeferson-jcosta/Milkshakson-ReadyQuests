@@ -153,10 +153,18 @@ local function TravelSeconds(q, pmap, px, py)
     local key = q.id
     local c = etaCache[key]
     local now = GetTime()
-    if c and now - c.t < 5 then return c.s end
+    -- route search is expensive: again only after 15 s and if you or the quest moved
+    local where = ("%d:%.3f:%.3f:%s:%s:%s"):format(pmap, px, py, tostring(q.map), tostring(q.x), tostring(q.y))
+    if c and (now - c.t < 15 or c.where == where) then return c.s end
+    local t0 = debugprofilestop and debugprofilestop()
     local ok, s = pcall(api.Estimate, pmap, px, py, q.map, q.x, q.y)
+    if t0 and ns.perf then
+        local ms, P = debugprofilestop() - t0, ns.perf.spf
+        P.n, P.ms = P.n + 1, P.ms + ms
+        if ms > P.max then P.max = ms end
+    end
     s = ok and type(s) == "number" and s or nil
-    etaCache[key] = { t = now, s = s }
+    etaCache[key] = { t = now, s = s, where = where }
     return s
 end
 
@@ -186,7 +194,7 @@ local POI_FULL_GAP = 10 -- seconds between two scans of every map
 -- Performance counters (/rq debug perf).
 local clock = debugprofilestop or function() return GetTime() * 1000 end
 local perf = { since = GetTime(), events = {}, refresh = { n = 0, ms = 0, max = 0 },
-    quick = { n = 0, ms = 0, max = 0, maps = 0 }, full = { n = 0, ms = 0, max = 0, maps = 0 }, skipped = 0 }
+    quick = { n = 0, ms = 0, max = 0, maps = 0 }, full = { n = 0, ms = 0, max = 0, maps = 0 }, spf = { n = 0, ms = 0, max = 0 }, skipped = 0 }
 ns.perf = perf
 local function Measure(t, ms, maps)
     t.n, t.ms = t.n + 1, t.ms + ms
@@ -196,7 +204,8 @@ end
 local function ResetPerf()
     perf.since, perf.skipped = GetTime(), 0
     wipe(perf.events)
-    for _, k in ipairs({ "refresh", "quick", "full" }) do
+    if ns.rewardPerf then local R = ns.rewardPerf; R.n, R.ms, R.max, R.loading = 0, 0, 0, 0 end
+    for _, k in ipairs({ "refresh", "quick", "full", "spf" }) do
         local t = perf[k]
         t.n, t.ms, t.max = 0, 0, 0
         if t.maps then t.maps = 0 end
@@ -2473,6 +2482,11 @@ RunSlash = function(msg)
         line("refresh", perf.refresh)
         line("POI quick", perf.quick)
         line("POI full", perf.full)
+        line("Shortest Path routes", perf.spf)
+        if ns.rewardPerf then
+            line("rewards read", ns.rewardPerf)
+            Say(("  rewards still loading after a read: %d"):format(ns.rewardPerf.loading))
+        end
         local cached, missing = 0, 0
         for _ in pairs(poiCache) do cached = cached + 1 end
         for _ in pairs(poiMissing) do missing = missing + 1 end

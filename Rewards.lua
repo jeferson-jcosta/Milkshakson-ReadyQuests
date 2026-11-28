@@ -6,6 +6,12 @@ local _, ns = ...
 
 local cache = {}
 local pendingItems = {}
+-- A reward still loading is read again only when its item data arrives, or
+-- after a growing pause (5, 10, 20 ... 60 s): reading selects the quest in the
+-- quest log, which makes the game fire QUEST_LOG_UPDATE again (lag loop).
+local RETRY = { 5, 10, 20, 40, 60 }
+local clock = debugprofilestop or function() return GetTime() * 1000 end
+ns.rewardPerf = { n = 0, ms = 0, max = 0, loading = 0 }
 
 ---------------------------------------------------------------------------
 -- Equipment slots per inventory type
@@ -210,8 +216,8 @@ local function ReadItem(kind, index, questID, name, texture, count, quality, usa
     if not name or not link then
         item.loading = true
         if itemID and C_Item and C_Item.RequestLoadItemDataByID then
+            if not pendingItems[itemID] then C_Item.RequestLoadItemDataByID(itemID) end
             pendingItems[itemID] = true
-            C_Item.RequestLoadItemDataByID(itemID)
         end
         return item
     end
@@ -265,8 +271,20 @@ end
 
 function ns:GetRewards(questID)
     local r = cache[questID]
+    if r and r.loading and not r.retry and GetTime() < r.nextTry then return r end
     if not r or r.loading then
+        local tries = r and r.tries or 0
+        local t0 = clock()
         r = Load(questID)
+        local ms = clock() - t0
+        local P = ns.rewardPerf
+        P.n, P.ms = P.n + 1, P.ms + ms
+        if ms > P.max then P.max = ms end
+        if r.loading then
+            P.loading = P.loading + 1
+            r.tries = tries + 1
+            r.nextTry = GetTime() + RETRY[math.min(r.tries, #RETRY)]
+        end
         cache[questID] = r
     end
     return r
@@ -296,6 +314,7 @@ ev:SetScript("OnEvent", function(_, event, itemID)
         if ns.OnRewardsChanged then ns.OnRewardsChanged() end
     elseif itemID and pendingItems[itemID] then
         pendingItems[itemID] = nil
+        for _, r in pairs(cache) do if r.loading then r.retry = true end end
         if ns.OnRewardsChanged then ns.OnRewardsChanged() end
     end
 end)
