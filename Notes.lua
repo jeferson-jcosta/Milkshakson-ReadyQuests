@@ -4,6 +4,15 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "2.15.0",
+      en = {
+        "**Quest Completist** (optional): a button on the title line opens it on your zone, and zone headers show that zone's **done / total** — click to open Completist there.",
+        "**Fair play notice** in Options and About: the addon follows the game's rules and every action needs your own click.",
+      },
+      pt = {
+        "**Quest Completist** (opcional): um botão na linha do título abre ele na sua zona, e os cabeçalhos de zona mostram **feitas / total** da zona — clique para abrir o Completist nela.",
+        "**Aviso de fair play** nas Opções e no Sobre: o addon segue as regras do jogo e toda ação precisa do seu clique.",
+      } },
     { v = "2.14.1",
       en = {
         "**Lag fix:** in some zones the list could freeze the game for a moment. Shortest Path travel times are now worked out in the background, quest locations and rewards are no longer searched again on every quest update.",

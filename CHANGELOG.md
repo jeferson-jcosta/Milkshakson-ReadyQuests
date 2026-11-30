@@ -1,6 +1,8 @@
 # Changelog - Milkshakson - Ready Quests
 
 ## Unreleased
+
+## 2.15.0
 - **Quest Completist** (optional, if installed): a quest button on the title line opens it on your zone, and every zone header shows that zone's **done / total** from Completist (green when complete; in the Zone tab, on its first group); click it to open Completist on that zone. Option on by default.
 - **Fair play notice** at the top of the options page (and in About): the addon follows the game's rules, only shows what the game already tells you, every action needs your own click. MilkshaksonUI v12.
 
