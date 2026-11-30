@@ -227,3 +227,10 @@ L.CFG_THEME_AUTO = "Minha facção"
 L.CFG_THEME_ALLIANCE = "Aliança (azul)"
 L.CFG_THEME_HORDE = "Horda (vermelho)"
 L.ABOUT = "Sobre"
+
+-- Quest Completist (optional)
+L.QC_TITLE = "Quest Completist"
+L.QC_ZONE = "%s: %d de %d quests feitas (contagem do Quest Completist, com os filtros dele)."
+L.QC_CLICK = "Clique: abre o Quest Completist nesta zona."
+L.CFG_COMPLETIST = "Quest Completist (se instalado): botão para abri-lo e feitas / total de cada zona"
+L.CFG_COMPLETIST_TIP = "Opcional: só com o addon Quest Completist. A contagem é a dele (banco de quests e filtros dele)."

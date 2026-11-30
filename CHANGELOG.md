@@ -1,5 +1,9 @@
 # Changelog - Milkshakson - Ready Quests
 
+## Unreleased
+- **Quest Completist** (optional, if installed): a quest button on the title line opens it on your zone, and every zone header shows that zone's **done / total** from Completist (green when complete; in the Zone tab, on its first group); click it to open Completist on that zone. Option on by default.
+- **Fair play notice** at the top of the options page (and in About): the addon follows the game's rules, only shows what the game already tells you, every action needs your own click. MilkshaksonUI v12.
+
 ## 2.14.1
 - **Fix: lag in some zones** (e.g. Riverglades). A quest the game shows on no map made every quest log update search every map of the continent (hundreds of map lookups several times a second). Now each update only looks at your map, your zone and the maps the quests were found on; the search over every map runs only when a quest is accepted / removed / turned in or you change zone, at most every 10 s, and a quest that is on no map is not searched again until something changes. XP gains no longer rescan quest locations, refreshes are grouped (0.5 s), the 2 s distance refresh is skipped while you stand still, and nothing is scanned while the window is turned off.
 - **Fix: lag from rewards that never load.** Reading a quest's rewards selects it in the quest log, which makes the game send another quest log update; a reward item whose data never arrived was read again on every update (a loop, twice a second). Now it is read again only when the item data arrives or after a growing pause (5 s up to 60 s).

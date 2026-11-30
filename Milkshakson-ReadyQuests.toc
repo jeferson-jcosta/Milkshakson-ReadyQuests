@@ -21,6 +21,7 @@ Locales\ptBR.lua
 Theme.lua
 
 Rewards.lua
+Completist.lua
 Extra.lua
 ReadyQuests.lua
 Partners.lua

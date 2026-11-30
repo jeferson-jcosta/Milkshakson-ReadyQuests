@@ -8,6 +8,7 @@ function ns:BuildOptions(db)
     local function R() if ns.Refresh then ns.Refresh() end end
 
     local p = UI:NewPanel("Ready Quests", L.CFG_DESC)
+    if UI.FairPlay then UI:FairPlay(p, ns.localeCode) end -- fair play notice (all Milkshakson addons)
 
     UI:Section(p, L.CFG_WINDOW)
     UI:Check(p, L.CFG_SHOWN, nil, function() return db.shown end, function(v) db.shown = v; R() end)
@@ -27,6 +28,7 @@ function ns:BuildOptions(db)
     UI:Check(p, L.CFG_SHOW_CHAIN, L.CFG_SHOW_CHAIN_TIP, function() return db.showChain end, function(v) db.showChain = v; R() end)
     UI:Check(p, L.CFG_SHOW_KIND, L.CFG_SHOW_KIND_TIP, function() return db.showKind end, function(v) db.showKind = v; R() end)
     UI:Check(p, L.CFG_SHOW_DIST, L.CFG_SHOW_DIST_TIP, function() return db.showDistance end, function(v) db.showDistance = v; R() end)
+    UI:Check(p, L.CFG_COMPLETIST, L.CFG_COMPLETIST_TIP, function() return db.completist end, function(v) db.completist = v; R() end)
     UI:Check(p, L.CFG_SHOW_TAXI, L.CFG_SHOW_TAXI_TIP, function() return db.showTaxi end, function(v) db.showTaxi = v; R() end)
     UI:Note(p, L.CFG_UPGRADE)
     UI:Radio(p, {

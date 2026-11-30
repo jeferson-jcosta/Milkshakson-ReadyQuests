@@ -23,6 +23,9 @@
 - Replaces the game's, Questie's, QuestMaster's and EllesmereUI's trackers (one option each).
 - Resizable, movable, **Alliance / Horde** colors, **What's new** after each update, English and Português.
 
+## Fair play
+This addon follows the game's rules: it only shows what the game already tells you, and every action needs your own click. No automation, no unfair advantage: play fair and respect the other players.
+
 ## Commands
 | Command | |
 | --- | --- |
@@ -34,7 +37,7 @@
 Every command is also a button in the addon's window or options page (Options > AddOns > Milkshakson).
 
 ## Optional integrations
-Shortest Path Forever, TomTom, Pawn, GearQuest Forever, Auctionator, Questie, QuestMaster, EllesmereUI, Forever Dungeon Journal, Milkshakson-Phone. Everything works with the game alone.
+Shortest Path Forever, TomTom, Pawn, GearQuest Forever, Auctionator, Questie, QuestMaster, EllesmereUI, Forever Dungeon Journal, Quest Completist, Milkshakson-Phone. Everything works with the game alone.
 
 ## Install
 CurseForge app, or download the zip from [Releases](../../releases) and extract it into `World of Warcraft\_forever_\Interface\AddOns`.
@@ -63,6 +66,9 @@ CurseForge app, or download the zip from [Releases](../../releases) and extract 
 ### Do seu jeito
 - Substitui o tracker do jogo, do Questie, do QuestMaster e do EllesmereUI (uma opção para cada).
 - Redimensionável, móvel, cores da **Aliança / Horda**, **Novidades** a cada atualização, inglês e português.
+
+### Jogo limpo
+Este addon segue as regras do jogo: só mostra o que o próprio jogo já informa, e toda ação precisa do seu clique. Sem automação, sem vantagem injusta: jogue limpo e respeite os outros jogadores.
 
 **Comandos:** `/rq` (`/mrq`) mostrar / esconder · `/rq route` planejar a rota · `/rq config` opções · `/rq help` todos os comandos
 

@@ -31,7 +31,7 @@ local db
 local defaults = { shown = true, locked = false, lockSize = false, autoHide = true, point = nil, locale = nil,
     width = WIDTH, maxHeight = 400, fitHeight = true, showRewards = true, showPlace = true, showChain = true, showKind = true, showDistance = false, showTaxi = true, upgradeSource = "auto", goldMin = 0,
     tab = "ready", collapsed = {}, showObjectives = true, autoSwitch = true,
-    hideQuestie = true, hideBlizzard = true, hideQuestMaster = true, hideEllesmere = true, partners = true, partnersWhisper = true, collapsedWindow = false, avoidFDJ = true, travelTimes = true }
+    hideQuestie = true, hideBlizzard = true, hideQuestMaster = true, hideEllesmere = true, partners = true, partnersWhisper = true, collapsedWindow = false, avoidFDJ = true, travelTimes = true, completist = true }
 local MIN_W, MIN_H, MAX_W, MAX_H = 220, 70, 800, 1200
 
 ---------------------------------------------------------------------------
@@ -593,6 +593,8 @@ local function GetQuests(tab)
     for _, g in ipairs(groups) do table.sort(g.quests, byDist) end
     if tab == "zone" then
         table.sort(groups, function(a, b) return a.key < b.key end)
+        -- (groups here are Ready / In progress: the zone's Quest Completist badge goes on the first one)
+        if groups[1] and not ns.currentInstanceName then groups[1].qcZone = pzone end
     else
         -- Nearest first: travel time (Shortest Path) when both groups have it,
         -- else straight-line distance; the current map only wins ties/unknowns.
@@ -1236,6 +1238,7 @@ end)
 searchBtn:SetScript("OnLeave", GameTooltip_Hide)
 
 -- Options button (gear), next to the search button
+if ns.Completist then ns.Completist:Title(frame, searchBtn) end -- Quest Completist (optional): left of the search
 local configBtn = CreateFrame("Button", "ReadyQuestsConfigButton", frame)
 configBtn:SetSize(14, 14)
 local cicon = configBtn:CreateTexture(nil, "ARTWORK")
@@ -1745,12 +1748,17 @@ local function SetupHeaderRow(row, g, y, collapsed)
     row.tags:ClearAllPoints()
     row.tags:SetPoint("RIGHT", row.dist, "LEFT", -4, 0)
     SetTaxiButton(row, db.showTaxi and g.zone and ns.UndiscoveredTaxi and ns:UndiscoveredTaxi(g.zone) or nil)
+    if ns.Completist then -- Quest Completist (optional): the zone's done / total
+        local taxi = rawget(row, "taxi")
+        ns.Completist:Header(row, g.zone or g.qcZone, (taxi and taxi:IsShown()) and taxi or row.dist)
+    end
     row:Show()
 end
 
 local function SetupObjectiveRow(row, o, y)
     row.quest, row.groupKey = nil, nil
     SetTaxiButton(row, nil)
+    if ns.Completist then ns.Completist:Hide(row) end
     row:EnableMouse(false)
     row:SetHeight(OBJ_H)
     row:ClearAllPoints()
@@ -1793,6 +1801,7 @@ end
 local function SetupQuestRow(row, q, y)
     row.quest, row.groupKey = q, nil
     SetTaxiButton(row, nil)
+    if ns.Completist then ns.Completist:Hide(row) end
     row:EnableMouse(true)
     row:SetHeight(ROW_H)
     row:ClearAllPoints()
@@ -2131,6 +2140,7 @@ function RefreshNow()
     configBtn:SetPoint("RIGHT", (shareBtn:IsShown() and shareBtn) or (routeBtn:IsShown() and routeBtn) or close, "LEFT", -4, 1)
     searchBtn:ClearAllPoints()
     searchBtn:SetPoint("RIGHT", configBtn, "LEFT", -4, 0)
+    if ns.Completist then ns.Completist:Update() end
 
     local i, y = 0, 0
     for _, g in ipairs(groups) do

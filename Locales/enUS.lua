@@ -227,3 +227,10 @@ L.CFG_THEME_AUTO = "My faction"
 L.CFG_THEME_ALLIANCE = "Alliance (blue)"
 L.CFG_THEME_HORDE = "Horde (red)"
 L.ABOUT = "About"
+
+-- Quest Completist (optional)
+L.QC_TITLE = "Quest Completist"
+L.QC_ZONE = "%s: %d of %d quests done (Quest Completist's count, with its filters)."
+L.QC_CLICK = "Click: open Quest Completist on this zone."
+L.CFG_COMPLETIST = "Quest Completist (if installed): button to open it, and each zone's done / total"
+L.CFG_COMPLETIST_TIP = "Optional: only with the Quest Completist addon. The count is Completist's own (its quest database and filters)."
