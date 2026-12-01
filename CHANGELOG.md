@@ -1,6 +1,7 @@
 # Changelog - Milkshakson - Ready Quests
 
 ## Unreleased
+- **Theme switch in the window header** (faction crest, between search and gear): click Alliance / Horde, right click back to your faction. Shared Theme.lua updated.
 
 ## 2.15.0
 - **Quest Completist** (optional, if installed): a quest button on the title line opens it on your zone, and every zone header shows that zone's **done / total** from Completist (green when complete; in the Zone tab, on its first group); click it to open Completist on that zone. Option on by default.

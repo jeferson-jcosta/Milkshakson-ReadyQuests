@@ -17,7 +17,10 @@ T.THEMES = {
         -- gradient, border; pressed and disabled are derived
         -- buttons: the list box's dark color, no border
         -- (fill = exactly the list box color; user: "o azul escuro, tal qual o fundo")
-        button = { fill = { 0.025, 0.03, 0.045 }, hover = { 0.05, 0.065, 0.10 } },   -- no border (user)
+        button = { fill = { 0.025, 0.03, 0.045 }, hover = { 0.05, 0.065, 0.10 },   -- no border (user)
+            -- except the action buttons in list rows: there the fill is the row's color and
+            -- they looked like status labels (user, 2026-11-30): dim grey-blue edge
+            actEdge = { 0.22, 0.26, 0.34 }, actEdgeHover = { 0.4, 0.5, 0.7 } },
     },
     horde = {
         bg = { 0.08, 0.05, 0.05, 0.94 }, border = { 0.9, 0.25, 0.15, 1 },
@@ -68,6 +71,8 @@ local function Fill(c)
     local k = rawget(c, "themeDown") and 0.6 or 1
     f:SetColorTexture(fc[1] * k, fc[2] * k, fc[3] * k, 1)
     local ec = over and bt.edgeHover or bt.edge
+    -- buttons inside list rows (same color as the row): a dim edge so they read as buttons
+    if rawget(c, "themeAct") and bt.actEdge then ec = over and bt.actEdgeHover or bt.actEdge end
     if ec then e:SetColorTexture(ec[1], ec[2], ec[3], 1) else e:Hide() end
 end
 
@@ -139,6 +144,8 @@ local function Paint(x)
         o:SetTextColor(th.title[1], th.title[2], th.title[3])
     elseif kind == "accent" then
         o:SetColorTexture(th.accent[1], th.accent[2], th.accent[3], x.alpha or 1)
+    elseif kind == "switch" then
+        o.icon:SetTexture(th.crest)
     end
 end
 
@@ -155,6 +162,45 @@ end
 
 function T:Apply()
     for _, x in ipairs(skinned) do pcall(Paint, x) end
+end
+
+-- Theme switch for a window's title bar: the active theme's crest.
+-- Left click = Alliance <-> Horde, right click = back to the character's faction.
+local function Say(k, fallback) return (ns.L and ns.L[k]) or fallback end
+
+function T:Set(choice)
+    if not settings then return end
+    settings.theme = choice
+    T:Apply()
+    if T.OnChange then pcall(T.OnChange, choice) end
+end
+
+function T:Switch(parent)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(20, 20)
+    b.icon = b:CreateTexture(nil, "ARTWORK")
+    b.icon:SetAllPoints()
+    b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+    if b.RegisterForClicks then b:RegisterForClicks("LeftButtonUp", "RightButtonUp") end
+    local function Tip(self)
+        if not GameTooltip then return end
+        local c = settings and settings.theme or "auto"
+        local name = c == "auto" and Say("CFG_THEME_AUTO", "My faction")
+            or c == "horde" and Say("CFG_THEME_HORDE", "Horde") or Say("CFG_THEME_ALLIANCE", "Alliance")
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(Say("CFG_THEME", "Window colors:") .. " " .. name)
+        GameTooltip:AddLine(Say("THEME_SWITCH_TIP", "Click: Alliance / Horde. Right click: my faction."), 1, 1, 1, true)
+        GameTooltip:Show()
+    end
+    b:SetScript("OnClick", function(self, button)
+        if button == "RightButton" then T:Set("auto")
+        else T:Set(T:Key() == "horde" and "alliance" or "horde") end
+        Tip(self)
+    end)
+    b:SetScript("OnEnter", Tip)
+    b:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+    T:Skin(b, "switch")
+    return b
 end
 
 -- the faction is only known for sure once the character is in the world

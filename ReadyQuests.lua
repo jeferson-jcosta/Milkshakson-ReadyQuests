@@ -1253,6 +1253,10 @@ configBtn:SetScript("OnEnter", function(self)
 end)
 configBtn:SetScript("OnLeave", GameTooltip_Hide)
 
+-- Theme switch (faction crest), between the search and the gear
+local themeBtn = ns.Theme and ns.Theme:Switch(frame)
+if themeBtn then themeBtn:SetSize(14, 14); frame.themeBtn = themeBtn end
+
 -- Scrollable list area (mouse wheel) -------------------------------------
 local scroll = CreateFrame("ScrollFrame", nil, frame)
 scroll:SetPoint("TOPLEFT", 6, -TOP)
@@ -2139,7 +2143,13 @@ function RefreshNow()
     configBtn:ClearAllPoints()
     configBtn:SetPoint("RIGHT", (shareBtn:IsShown() and shareBtn) or (routeBtn:IsShown() and routeBtn) or close, "LEFT", -4, 1)
     searchBtn:ClearAllPoints()
-    searchBtn:SetPoint("RIGHT", configBtn, "LEFT", -4, 0)
+    if themeBtn then
+        themeBtn:ClearAllPoints()
+        themeBtn:SetPoint("RIGHT", configBtn, "LEFT", -4, 0)
+        searchBtn:SetPoint("RIGHT", themeBtn, "LEFT", -4, 0)
+    else
+        searchBtn:SetPoint("RIGHT", configBtn, "LEFT", -4, 0)
+    end
     if ns.Completist then ns.Completist:Update() end
 
     local i, y = 0, 0

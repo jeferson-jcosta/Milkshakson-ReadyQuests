@@ -226,6 +226,7 @@ L.CFG_THEME      = "Cores das janelas:"
 L.CFG_THEME_AUTO = "Minha facção"
 L.CFG_THEME_ALLIANCE = "Aliança (azul)"
 L.CFG_THEME_HORDE = "Horda (vermelho)"
+L.THEME_SWITCH_TIP = "Clique: troca Aliança / Horda.\nBotão direito: volta para minha facção."
 L.ABOUT = "Sobre"
 
 -- Quest Completist (optional)
