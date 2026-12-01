@@ -1,32 +1,32 @@
-# Milkshakson - Ready Quests
+# 📜 Milkshakson - Ready Quests
 
-**Quest tracker for WoW: Forever built around what you can turn in right now** — easiest turn-in first, rewards and upgrades at a glance, one-click routes.
+> **Quest tracker for WoW: Forever built around what you can turn in right now** — easiest turn-in first, rewards and upgrades at a glance, one-click routes.
 
 ![WoW: Forever](https://img.shields.io/badge/WoW-Forever%201.60.1-orange) ![License: MIT](https://img.shields.io/badge/license-MIT-blue) ![Languages](https://img.shields.io/badge/lang-English%20%7C%20Portugu%C3%AAs-green)
 
-## Tabs
+## 🗂️ Tabs
 - **Ready:** complete quests, easiest turn-in first.
 - **Active:** quests in progress with their objectives (`Wolves slain: 4/8`), nearest first.
 - **Zone** and **All:** the zone you are in, or your whole log with the count (`28/40`).
 
-## Rewards at a glance
+## 🎁 Rewards at a glance
 - `Lv+` when the turn-in levels you up, XP and gold.
 - Item icons with a **green arrow on upgrades** (Pawn, GearQuest Forever or item level).
 - **Gold icon** on rewards that are not an upgrade but are worth good money (vendor price, or the Auction House price with Auctionator).
 
-## Where to go
+## 🧭 Where to go
 - Tags for turn-ins inside a **dungeon** or **cave**, group quests and **quest chains** (`Chain 2/4`).
 - Click a quest to travel there (Shortest Path Forever, TomTom or the game's tracking); **Route** goes through every turn-in, nearest first.
 - **Quest partners** (beta): players on the same quest near you, with Invite / Whisper.
 
-## Your way
+## 🎨 Your way
 - Replaces the game's, Questie's, QuestMaster's and EllesmereUI's trackers (one option each).
 - Resizable, movable, **Alliance / Horde** colors, **What's new** after each update, English and Português.
 
-## Fair play
+## 🤝 Fair play
 This addon follows the game's rules: it only shows what the game already tells you, and every action needs your own click. No automation, no unfair advantage: play fair and respect the other players.
 
-## Commands
+## ⌨️ Commands
 | Command | |
 | --- | --- |
 | `/rq` (`/mrq`) | show / hide |
@@ -36,38 +36,38 @@ This addon follows the game's rules: it only shows what the game already tells y
 
 Every command is also a button in the addon's window or options page (Options > AddOns > Milkshakson).
 
-## Optional integrations
+## 🔌 Optional integrations
 Shortest Path Forever, TomTom, Pawn, GearQuest Forever, Auctionator, Questie, QuestMaster, EllesmereUI, Forever Dungeon Journal, Quest Completist, Milkshakson-Phone. Everything works with the game alone.
 
-## Install
+## 📦 Install
 CurseForge app, or download the zip from [Releases](../../releases) and extract it into `World of Warcraft\_forever_\Interface\AddOns`.
 
 ---
 
-## Português (Brasil)
+## 🇧🇷 Português (Brasil)
 
 **Tracker de quests para o WoW: Forever focado no que você pode entregar agora** — entrega mais fácil primeiro, recompensas e upgrades à vista, rotas com um clique.
 
-### Abas
+### 🗂️ Abas
 - **Prontas:** quests completas, entrega mais fácil primeiro.
 - **Andamento:** quests em progresso com os objetivos (`Lobos mortos: 4/8`), as mais perto primeiro.
 - **Zona** e **Todas:** a zona onde você está, ou o log inteiro com a contagem (`28/40`).
 
-### Recompensas à vista
+### 🎁 Recompensas à vista
 - `Lv+` quando a entrega sobe seu nível, XP e ouro.
 - Ícones dos itens com **seta verde nos upgrades** (Pawn, GearQuest Forever ou nível do item).
 - **Ícone de ouro** nas recompensas que não são upgrade mas valem um bom dinheiro (vendedor, ou Casa de Leilões com o Auctionator).
 
-### Para onde ir
+### 🧭 Para onde ir
 - Marcas para entregas em **masmorra** ou **caverna**, quests de grupo e **cadeias** (`Chain 2/4`).
 - Clique numa quest para ir até ela (Shortest Path Forever, TomTom ou o rastreio do jogo); **Rota** passa por todas as entregas, a mais perto primeiro.
 - **Parceiros de quest** (beta): jogadores na mesma quest perto de você, com Convidar / Sussurrar.
 
-### Do seu jeito
+### 🎨 Do seu jeito
 - Substitui o tracker do jogo, do Questie, do QuestMaster e do EllesmereUI (uma opção para cada).
 - Redimensionável, móvel, cores da **Aliança / Horda**, **Novidades** a cada atualização, inglês e português.
 
-### Jogo limpo
+### 🤝 Jogo limpo
 Este addon segue as regras do jogo: só mostra o que o próprio jogo já informa, e toda ação precisa do seu clique. Sem automação, sem vantagem injusta: jogue limpo e respeite os outros jogadores.
 
 **Comandos:** `/rq` (`/mrq`) mostrar / esconder · `/rq route` planejar a rota · `/rq config` opções · `/rq help` todos os comandos

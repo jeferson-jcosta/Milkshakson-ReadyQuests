@@ -1,6 +1,8 @@
 # Changelog - Milkshakson - Ready Quests
 
 ## Unreleased
+
+- **What's new window redesigned:** header in the addon's theme color with its icon, a card per version, headings, quotes and bullets (shared MilkshaksonUI v13). README with emoji headings.
 - **Theme switch in the window header** (faction crest, between search and gear): click Alliance / Horde, right click back to your faction. Shared Theme.lua updated.
 
 ## 2.15.0
