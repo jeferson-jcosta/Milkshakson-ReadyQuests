@@ -4,6 +4,17 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "2.16.0",
+      en = {
+        "**Theme switch** in the window header (faction crest): Alliance / Horde, right click back to your faction.",
+        "**Window fits your monitor** on smaller screens.",
+        "**What's new** window redesigned.",
+      },
+      pt = {
+        "**Troca de tema** no cabeçalho da janela (brasão da facção): Aliança / Horda, botão direito volta à sua facção.",
+        "**A janela cabe no monitor** em telas menores.",
+        "Janela de **novidades** redesenhada.",
+      } },
     { v = "2.15.0",
       en = {
         "**Quest Completist** (optional): a button on the title line opens it on your zone, and zone headers show that zone's **done / total** — click to open Completist there.",
