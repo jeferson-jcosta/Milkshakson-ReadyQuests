@@ -889,6 +889,7 @@ frame:SetSize(WIDTH, 40)
 frame:SetPoint("RIGHT", UIParent, "RIGHT", -260, 120)
 frame:SetClampedToScreen(true)
 frame:SetMovable(true)
+if MilkshaksonUI and MilkshaksonUI.Fit then MilkshaksonUI:Fit(frame) end
 frame:EnableMouse(true)
 frame:RegisterForDrag("LeftButton")
 frame:SetBackdrop({
@@ -2351,6 +2352,7 @@ local function ShowCopy(text)
         if ns.Theme then ns.Theme:Skin(f, "window", 160) end
         f:EnableMouse(true)
         f:SetMovable(true)
+        if MilkshaksonUI and MilkshaksonUI.Fit then MilkshaksonUI:Fit(f) end
         f:RegisterForDrag("LeftButton")
         f:SetScript("OnDragStart", f.StartMoving)
         f:SetScript("OnDragStop", f.StopMovingOrSizing)
