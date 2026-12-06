@@ -1,5 +1,9 @@
 # Changelog - Milkshakson - Ready Quests
 
+## Unreleased
+- **Translation packs:** a separate addon (for example "Milkshakson-Translations") can add a new language without changing this one; the language picker in the options lists it (shared MilkshaksonUI v15, see README).
+- **Game names in the game's language:** the dungeon a quest is for ("In Razorfen Downs") now comes from the game by its instance ID, so a Portuguese client shows the Portuguese name (it came in English from Forever Dungeon Journal's data). Item names in the tooltip come from the game too; the Journal's sentences go through the Journal's own translation.
+
 ## 2.17.1
 - **Inside the instance or before its portal** (dungeon quests in progress): "Uldaman: before the portal" / "Uldaman: inside". The game does not say it, so this comes only from **Forever Dungeon Journal (optional)**, and only when its text says so or names a boss of that dungeon; the tooltip shows its sentence per objective. Without it, the tooltip says the dependency.
 - **Quests in progress show where to do them, ready ones where to turn them in.** A dungeon quest still in progress shows "In Uldaman" (the dungeon it is for, Forever Dungeon Journal) instead of the turn-in; once ready it shows "Turn in outside" / "Turn in inside". The turn-in of a quest in progress is in its tooltip.

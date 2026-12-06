@@ -5,7 +5,7 @@
 ## Notes-ptBR: Tracker de quests com abas: prontas para entregar, em andamento, zona atual e o log inteiro.
 ## Author: JJC
 ## Version: 2.17.1
-## OptionalDeps: ShortestPathForever, TomTom, Pawn, GearQuestForever, Questie, QuestieDB, ForeverDungeonJournal
+## OptionalDeps: ShortestPathForever, TomTom, Pawn, GearQuestForever, Questie, QuestieDB, ForeverDungeonJournal, Milkshakson-Translations
 ## IconTexture: Interface\GossipFrame\ActiveQuestIcon
 ## SavedVariables: ReadyQuestsDB
 ## AddonCompartmentFunc: ReadyQuests_OnAddonCompartmentClick

@@ -309,6 +309,53 @@ local function FDJIndex()
 end
 
 ---------------------------------------------------------------------------
+-- Names of the game's things in the game's language. The Dungeon Journal's
+-- data is English ("Razorfen Downs"): the dungeon's name comes from the game
+-- by its instance ID (GetRealZoneText), an item's by its ID; the Journal's
+-- sentences go through the Journal's own translation. Else as it is.
+---------------------------------------------------------------------------
+local dungeonNames = {}
+function ns.DungeonName(name)
+    if type(name) ~= "string" or name == "" then return name end
+    if dungeonNames[name] then return dungeonNames[name] end
+    local FDJ = _G.ForeverDungeonJournal_NS
+    local out
+    local ids = type(FDJ) == "table" and type(FDJ.INSTANCE_ID_TO_DUNGEON) == "table" and FDJ.INSTANCE_ID_TO_DUNGEON
+    if ids and GetRealZoneText then
+        for id, n in pairs(ids) do
+            if n == name then
+                local ok, z = pcall(GetRealZoneText, id)
+                if ok and type(z) == "string" and z ~= "" then out = z end
+                break
+            end
+        end
+    end
+    if not out and type(FDJ) == "table" and type(FDJ.LocalizeDungeonName) == "function" then
+        local ok, z = pcall(FDJ.LocalizeDungeonName, name)
+        if ok and type(z) == "string" and z ~= "" then out = z end
+    end
+    out = out or name
+    dungeonNames[name] = out
+    return out
+end
+
+function ns.ItemName(id, fallback)
+    local n = tonumber(id) and ((C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(tonumber(id)))
+        or (GetItemInfo and GetItemInfo(tonumber(id))))
+    if type(n) == "string" and n ~= "" then return n end
+    return fallback
+end
+
+function ns.JournalText(text)
+    local FDJ = _G.ForeverDungeonJournal_NS
+    if type(text) == "string" and type(FDJ) == "table" and type(FDJ.LocalizeFreeText) == "function" then
+        local ok, t = pcall(FDJ.LocalizeFreeText, text)
+        if ok and type(t) == "string" and t ~= "" then return t end
+    end
+    return text
+end
+
+---------------------------------------------------------------------------
 -- Where the objectives of a dungeon quest are: inside the instance or in the
 -- area before its portal (Uldaman: Solution to Doom's tablet, Power Stones).
 -- The game does not say it (inside an instance it gives no map; outside, its
@@ -366,7 +413,7 @@ function ns:ObjectivePlace(questID)
         local name = it[2]
         local where = (type(it[5]) == "string" and it[5]) or (type(it[4]) == "string" and it[4]) or nil
         if type(where) == "string" and where ~= "" then
-            lines[#lines + 1] = { tostring(name or "?"), where }
+            lines[#lines + 1] = { tostring(name or "?"), where, it[1] }
             local p = SentencePlace(where, e.dungeon, bosses)
             if p == "inside" then inside = true elseif p == "outside" then outside = true else unknown = true end
         else

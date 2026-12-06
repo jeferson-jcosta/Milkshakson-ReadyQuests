@@ -514,7 +514,7 @@ local function CollectQuests()
                 -- In progress: where to do it. The dungeon it is for (Dungeon Journal), else
                 -- the log header of a quest the game tags as a dungeon quest (Maraudon...).
                 if not q.ready then
-                    q.doIn = q.dungeon or ((q.qtype == "dungeon" or q.qtype == "raid") and not q.kind and header) or nil
+                    q.doIn = ns.DungeonName(q.dungeon) or ((q.qtype == "dungeon" or q.qtype == "raid") and not q.kind and header) or nil
                     -- inside / outside the instance: only from Forever Dungeon Journal (the game does not say)
                     if q.doIn then q.objPlace, q.objLines, q.fdj = ns:ObjectivePlace(id) end
                 end
@@ -524,7 +524,7 @@ local function CollectQuests()
                 -- turn-in place, without a distance to the wrong spot.
                 if q.ready and q.turnSide == "outside" and (q.place == "dungeon" or not q.map or (inst and q.here)) then
                     local where = q.sideText and q.sideText:match(",%s*([^,]+)$")
-                    where = where and strtrim(where) or nil
+                    where = where and ns.JournalText(strtrim(where)) or nil -- (the Journal is English; the game's zone name is not)
                     if where == "" then where = nil end
                     q.dist, q.eta, q.turnInElsewhere = nil, nil, true
                     q.here = (where ~= nil and where == pzoneName) or false
@@ -1648,7 +1648,7 @@ local function Row_OnEnter(self)
     if not q.ready and q.doIn then
         -- where to do it: the Journal's own sentences (verbatim), or the missing dependency
         if q.objLines and #q.objLines > 0 then
-            for _, l in ipairs(q.objLines) do GameTooltip:AddLine(l[1] .. ": " .. l[2], 1, 0.55, 0.25, true) end
+            for _, l in ipairs(q.objLines) do GameTooltip:AddLine(ns.ItemName(l[3], l[1]) .. ": " .. ns.JournalText(l[2]), 1, 0.55, 0.25, true) end
             GameTooltip:AddLine(L.SRC_FDJ, 0.6, 0.6, 0.6)
         elseif not q.fdj then
             GameTooltip:AddLine(L.NEED_FDJ, 0.6, 0.6, 0.6, true)
@@ -1660,7 +1660,7 @@ local function Row_OnEnter(self)
             local line = turn == "inside" and L.SIDE_INSIDE or L.SIDE_OUTSIDE
             GameTooltip:AddLine(line, turn == "inside" and 1 or 0.5, turn == "inside" and 0.55 or 0.8, turn == "inside" and 0.25 or 1)
         end
-        if q.sideText then GameTooltip:AddLine(q.sideText, 0.8, 0.8, 0.8, true) end
+        if q.sideText then GameTooltip:AddLine(ns.JournalText(q.sideText), 0.8, 0.8, 0.8, true) end
     elseif q.place and q.ready then
         local txt = q.place == "dungeon" and L.PLACE_DUNGEON or L.PLACE_CAVE
         GameTooltip:AddLine(txt:format(q.placeName or "?"), 1, 0.55, 0.25)
