@@ -1,6 +1,6 @@
 # Changelog - Milkshakson - Ready Quests
 
-## Unreleased
+## 2.17.0
 - **Class and Professions tabs** (your class icon / a profession icon, with the count): your class quests (Ready / In progress), and your profession quests grouped by profession. From the quest log, where the game files them under your class or a profession name. `/rq tab class` · `/rq tab prof`.
 - **Tabs are icons now** (Ready = yellow ?, Active = grey ?, Zone = map, All = quest book, Class, Professions) with the count beside; the name shows on hover.
 - **Fix:** fishing, cooking and first aid quests were not recognised as profession quests when you had no second primary profession.

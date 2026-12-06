@@ -4,6 +4,17 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "2.17.0",
+      en = {
+        "**Class and Professions tabs:** your class quests (ready / in progress) and your profession quests grouped by profession, from where the game files them in your quest log. `/rq tab class` · `/rq tab prof`.",
+        "**Tabs are icons now** (Ready = yellow ?, Active = grey ?, Zone = map, All = quest book, Class, Professions) with the count beside; the name shows on hover.",
+        "Fishing, cooking and first aid quests were not recognised as profession quests when you had no second primary profession.",
+      },
+      pt = {
+        "**Abas de Classe e Profissões:** suas quests de classe (prontas / em andamento) e as de profissão agrupadas por profissão, de onde o jogo as coloca no seu log. `/rq tab classe` · `/rq tab prof`.",
+        "**As abas agora são ícones** (Prontas = ? amarelo, Em andamento = ? cinza, Zona = mapa, Todas = livro, Classe, Profissões) com a contagem ao lado; o nome aparece ao passar o mouse.",
+        "Correção: quests de pesca, culinária e primeiros socorros não eram reconhecidas como de profissão quando você não tinha a segunda profissão primária.",
+      } },
     { v = "2.16.0",
       en = {
         "**Theme switch** in the window header (faction crest): Alliance / Horde, right click back to your faction.",
