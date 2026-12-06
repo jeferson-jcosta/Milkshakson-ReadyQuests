@@ -1,7 +1,8 @@
 # Changelog - Milkshakson - Ready Quests
 
 ## Unreleased
-- **Fix: quests from another zone listed as "this zone".** A quest with no spot on your map (Uldaman quests, Replacement Phial, seen in Loch Modan) took the next step of the game's route (the exit of your zone) as its place. Now the zone of a quest is the game's own map for it (the one the world map opens for that quest, never the route); its spot on the map only gives the position. Options > Diagnostics > "Quest places" (`/rq debug where`) lists, per quest, what the game says.
+- **Fix: inside a dungeon, only its quests are "here".** A quest the log files under the dungeon's name but whose map is elsewhere and is not a dungeon quest (Replacement Phial under "Uldaman", its map Arathi Highlands) no longer shows as inside.
+- **Fix: quests from another zone listed as "this zone".** A quest's pin can sit on a neighbouring zone's map: the Uldaman quests are pinned at the bottom of Loch Modan's map (Uldaman is under the Loch Modan / Badlands border), so in Loch Modan they were listed as "this zone". Now the zone of a quest is the game's own map for it (the one the world map opens for that quest: Badlands for Uldaman); the pin only gives the position. The route's next step is never used as a quest's place. Options > Diagnostics > "Quest places" (`/rq debug where`) lists, per quest, what the game says.
 - **Fix: "Inside" / "Outside" always means where you turn the quest in.** A dungeon quest still in progress showed "Inside" (its objectives are in the dungeon) even when you turn it in outside (Uldaman: Power Stones, Solution to Doom, Reclaimed Treasures...); now it shows the turn-in side (Forever Dungeon Journal), and the tooltip still says the objectives are inside.
 - **Fix:** the Zone tab title inside a dungeon showed "?" instead of the dungeon name.
 

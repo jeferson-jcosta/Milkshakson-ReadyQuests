@@ -355,9 +355,9 @@ function ns.QuestMap(id)
 end
 
 -- Where the quest is: only its own POI on the map. C_QuestLog.GetNextWaypoint
--- is NOT the quest's place: it is the next step of the route, usually the exit
--- of the zone you are in (in Loch Modan the Uldaman quests and Replacement
--- Phial all pointed at Loch Modan and were listed as "this zone").
+-- is NOT the quest's place: it is the next step of the route. The pin gives the
+-- spot only; the zone comes from ns.QuestMap (the Uldaman pins sit on Loch
+-- Modan's map, under the border, while the game's map for them is Badlands).
 local function QuestLocation(id)
     local p = poiCache[id]
     if p then return p.map, p.x, p.y end
@@ -422,7 +422,12 @@ local function InCurrentInstance(inst, q, zname)
     if inst.ej and q.map and EJInstance(q.map) == inst.ej then return true end
     if inst.ej and q.qmap and EJInstance(q.qmap) == inst.ej then return true end
     local n = inst.name
-    return n ~= nil and (q.placeName == n or q.header == n or zname == n)
+    if not (n ~= nil and (q.placeName == n or q.header == n or zname == n)) then return false end
+    -- Filed under the dungeon's name, but the game's map for it is elsewhere and it
+    -- is not a dungeon quest: not here (Replacement Phial under "Uldaman", its map
+    -- Arathi Highlands). Dungeon quests (game tag / Dungeon Journal) stay.
+    if q.qmap and not (q.qtype == "dungeon" or q.qtype == "raid" or q.objInside or q.side) then return false end
+    return true
 end
 
 -- Every quest in the log, with location, distance and extras.
