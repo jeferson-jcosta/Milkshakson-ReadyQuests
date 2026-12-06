@@ -341,13 +341,13 @@ local function RebuildPOIs()
     poiDirty = false
 end
 
+-- Where the quest is: only its own POI on the map. C_QuestLog.GetNextWaypoint
+-- is NOT the quest's place: it is the next step of the route, usually the exit
+-- of the zone you are in (in Loch Modan the Uldaman quests and Replacement
+-- Phial all pointed at Loch Modan and were listed as "this zone").
 local function QuestLocation(id)
     local p = poiCache[id]
     if p then return p.map, p.x, p.y end
-    if C_QuestLog.GetNextWaypoint then
-        local ok, map, x, y = pcall(C_QuestLog.GetNextWaypoint, id)
-        if ok and map and x and y then return map, x, y end
-    end
 end
 
 -- The quest's usable item (the one the game's tracker shows a button for).
