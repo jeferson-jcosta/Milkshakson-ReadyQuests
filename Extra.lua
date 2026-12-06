@@ -329,12 +329,13 @@ function ns:GetTurnInSide(q)
     local idx = FDJIndex()
     local e = idx and idx[q.id]
     local turn
+    -- The tag always tells where you TURN IN (user: "Inside" on a quest in
+    -- progress read as the turn-in). 4th value: objectives inside the dungeon.
     if e and (e.dungeon or isDungeonQuest) then
         turn = TextInside(e.turnin, e.dungeon) and "inside" or "outside"
-        if not q.ready then return "inside", e.turnin, turn end
-        return turn, e.turnin, turn
+        return turn, e.turnin, turn, not q.ready
     end
-    if isDungeonQuest and not q.ready then return "inside", nil, nil end
+    if isDungeonQuest and not q.ready then return nil, nil, nil, true end
     if isDungeonQuest and q.ready and q.map then
         turn = q.place == "dungeon" and "inside" or "outside"
         return turn, nil, turn

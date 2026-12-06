@@ -485,7 +485,7 @@ local function CollectQuests()
                 q.chain = ns:GetChain(id, q.map or pmap)
                 q.qtype, q.qtypeName = ns:GetQuestType(id)
                 q.kind = header and kinds[header] or nil
-                q.side, q.sideText, q.turnSide = ns:GetTurnInSide(q)
+                q.side, q.sideText, q.turnSide, q.objInside = ns:GetTurnInSide(q)
                 -- Ready, turned in outside the dungeon (Forever Dungeon Journal), but the
                 -- game points at the dungeon or gives no spot (Mythology of the Titans:
                 -- book from Scarlet Monastery, turn-in in Ironforge): group it by the
@@ -1607,11 +1607,11 @@ local function Row_OnEnter(self)
     if wp and wp ~= "" then GameTooltip:AddLine(wp, 1, 0.82, 0, true) end
     if q.dist then GameTooltip:AddLine(L.DISTANCE:format(math.floor(q.dist + 0.5)), 0.8, 0.8, 0.8) end
     if q.eta then GameTooltip:AddLine(L.TRAVEL:format(FormatTime(q.eta)), 0.8, 0.8, 0.8) end
-    if q.side then
-        if not q.ready and q.side == "inside" then
+    if q.side or q.objInside then
+        if not q.ready and q.objInside then
             GameTooltip:AddLine(L.SIDE_OBJECTIVES, 1, 0.55, 0.25)
         end
-        local turn = q.ready and q.side or q.turnSide
+        local turn = q.turnSide or q.side
         if turn then
             local line = turn == "inside" and L.SIDE_INSIDE or L.SIDE_OUTSIDE
             GameTooltip:AddLine(line, turn == "inside" and 1 or 0.5, turn == "inside" and 0.55 or 0.8, turn == "inside" and 0.25 or 1)
@@ -2178,7 +2178,7 @@ function RefreshNow()
     elseif db.tab == "progress" then
         text = L.HEADER_PROGRESS:format(total)
     elseif db.tab == "zone" then
-        text = L.HEADER_ZONE:format(MapName(ZoneOf(C_Map.GetBestMapForUnit("player"))) or "?", total)
+        text = L.HEADER_ZONE:format(ns.currentInstanceName or MapName(ZoneOf(C_Map.GetBestMapForUnit("player"))) or "?", total)
     elseif db.tab == "class" then
         text = L.HEADER_CLASS:format((UnitClass and UnitClass("player")) or "?", total)
     elseif db.tab == "prof" then

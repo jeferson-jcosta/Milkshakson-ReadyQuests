@@ -1,5 +1,9 @@
 # Changelog - Milkshakson - Ready Quests
 
+## Unreleased
+- **Fix: "Inside" / "Outside" always means where you turn the quest in.** A dungeon quest still in progress showed "Inside" (its objectives are in the dungeon) even when you turn it in outside (Uldaman: Power Stones, Solution to Doom, Reclaimed Treasures...); now it shows the turn-in side (Forever Dungeon Journal), and the tooltip still says the objectives are inside.
+- **Fix:** the Zone tab title inside a dungeon showed "?" instead of the dungeon name.
+
 ## 2.17.0
 - **Class and Professions tabs** (your class icon / a profession icon, with the count): your class quests (Ready / In progress), and your profession quests grouped by profession. From the quest log, where the game files them under your class or a profession name. `/rq tab class` · `/rq tab prof`.
 - **Tabs are icons now** (Ready = yellow ?, Active = grey ?, Zone = map, All = quest book, Class, Professions) with the count beside; the name shows on hover.
