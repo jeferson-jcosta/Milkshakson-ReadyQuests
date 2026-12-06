@@ -41,6 +41,8 @@ Every command is also a button in the addon's window or options page (Options > 
 ## 🔌 Optional integrations
 Shortest Path Forever, TomTom, Pawn, GearQuest Forever, Auctionator, Questie, QuestMaster, EllesmereUI, Forever Dungeon Journal, Quest Completist, Milkshakson-Phone. Everything works with the game alone.
 
+**Needs Forever Dungeon Journal:** whether a dungeon quest is done inside the instance or before its portal, and whether its turn-in is inside or outside (the game does not give this). Without it, the quest still shows its dungeon and the tooltip says what is missing.
+
 ## 📦 Install
 CurseForge app, or download the zip from [Releases](../../releases) and extract it into `World of Warcraft\_forever_\Interface\AddOns`.
 

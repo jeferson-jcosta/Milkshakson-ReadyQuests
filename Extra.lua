@@ -293,7 +293,7 @@ local function FDJIndex()
         if type(dungeon) == "table" and type(dungeon.quests) == "table" then
             for _, q in ipairs(dungeon.quests) do
                 if type(q) == "table" and q.id and type(q.turnin) == "string" then
-                    fdjIndex[q.id] = { turnin = q.turnin, dungeon = name }
+                    fdjIndex[q.id] = { turnin = q.turnin, dungeon = name, src = q }
                 end
             end
         end
@@ -301,11 +301,81 @@ local function FDJIndex()
     if type(FDJ.QUEST_PREREQ_DETAILS) == "table" then
         for id, d in pairs(FDJ.QUEST_PREREQ_DETAILS) do
             if type(d) == "table" and type(d.turnin) == "string" and not fdjIndex[id] then
-                fdjIndex[id] = { turnin = d.turnin }
+                fdjIndex[id] = { turnin = d.turnin, src = d }
             end
         end
     end
     return fdjIndex
+end
+
+---------------------------------------------------------------------------
+-- Where the objectives of a dungeon quest are: inside the instance or in the
+-- area before its portal (Uldaman: Solution to Doom's tablet, Power Stones).
+-- The game does not say it (inside an instance it gives no map; outside, its
+-- map for every Uldaman quest is Badlands). Only Forever Dungeon Journal
+-- (optional) has it: a sentence per objective item. Nothing is guessed: a
+-- sentence counts only when it says so ("outside the instance", "before the
+-- instance portal", "inside ...") or names a boss the Journal lists for that
+-- dungeon (bosses are inside). Returns place ("inside" | "outside" | "both" |
+-- nil), lines { {item, sentence}, ... }, journalLoaded.
+---------------------------------------------------------------------------
+local function Bosses(dungeon)
+    local FDJ = _G.ForeverDungeonJournal_NS
+    local d = FDJ and type(FDJ.DB) == "table" and dungeon and FDJ.DB[dungeon]
+    local out = {}
+    for _, b in ipairs(type(d) == "table" and type(d.bosses) == "table" and d.bosses or {}) do
+        if type(b) == "table" then
+            if type(b.name) == "string" then out[#out + 1] = b.name:lower() end
+            for _, a in ipairs(type(b.aliases) == "table" and b.aliases or {}) do
+                if type(a) == "string" then out[#out + 1] = a:lower() end
+            end
+        end
+    end
+    return out
+end
+
+local function SentencePlace(text, dungeon, bosses)
+    local t = text:lower()
+    if t:find("mostly", 1, true) or t:find("partly", 1, true) then return nil end
+    local out = t:find("outside the instance", 1, true) or t:find("before the instance portal", 1, true)
+        or t:find("before the portal", 1, true)
+    local ins = t:find("inside the instance", 1, true) or (dungeon and t:find("inside " .. dungeon:lower(), 1, true))
+    if not ins then
+        for _, b in ipairs(bosses) do
+            if t:find(b, 1, true) then ins = true; break end
+        end
+    end
+    if out and ins then return nil end
+    return out and "outside" or (ins and "inside") or nil
+end
+
+function ns:ObjectivePlace(questID)
+    local idx = FDJIndex()
+    if not idx then return nil, nil, false end
+    local e = idx[questID]
+    local src = e and e.src
+    if type(src) ~= "table" then return nil, nil, true end
+    local items = {}
+    if type(src.requiredItem) == "table" then items[1] = src.requiredItem end
+    for _, it in ipairs(type(src.requiredItems) == "table" and src.requiredItems or {}) do items[#items + 1] = it end
+    if #items == 0 then return nil, nil, true end
+    local bosses = Bosses(e.dungeon)
+    local lines, inside, outside, unknown = {}, false, false, false
+    for _, it in ipairs(items) do
+        -- requiredItem = {id, name, 1, count, where}; requiredItems entries = {id, name, 1, where}
+        local name = it[2]
+        local where = (type(it[5]) == "string" and it[5]) or (type(it[4]) == "string" and it[4]) or nil
+        if type(where) == "string" and where ~= "" then
+            lines[#lines + 1] = { tostring(name or "?"), where }
+            local p = SentencePlace(where, e.dungeon, bosses)
+            if p == "inside" then inside = true elseif p == "outside" then outside = true else unknown = true end
+        else
+            unknown = true
+        end
+    end
+    local place
+    if not unknown then place = (inside and outside) and "both" or (inside and "inside") or (outside and "outside") or nil end
+    return place, lines, true
 end
 
 local function TextInside(turnin, dungeon)
@@ -329,11 +399,14 @@ function ns:GetTurnInSide(q)
     local idx = FDJIndex()
     local e = idx and idx[q.id]
     local turn
-    -- The tag always tells where you TURN IN (user: "Inside" on a quest in
-    -- progress read as the turn-in). 4th value: objectives inside the dungeon.
+    -- side (the row's tag) only once the quest is ready: then you go turn it in.
+    -- In progress the row shows where to DO it (5th value: the dungeon the
+    -- Dungeon Journal lists it for); the turn-in stays in the tooltip.
+    -- Returns side, turn-in text, turn-in side, listed for a dungeon, dungeon name.
     if e and (e.dungeon or isDungeonQuest) then
         turn = TextInside(e.turnin, e.dungeon) and "inside" or "outside"
-        return turn, e.turnin, turn, not q.ready
+        if not q.ready then return nil, e.turnin, turn, true, e.dungeon end
+        return turn, e.turnin, turn, false, e.dungeon
     end
     if isDungeonQuest and not q.ready then return nil, nil, nil, true end
     if isDungeonQuest and q.ready and q.map then

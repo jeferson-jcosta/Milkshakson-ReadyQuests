@@ -499,7 +499,10 @@ local function CollectQuests()
                 q.wc, q.wx, q.wy = qc, qwx, qwy
 
                 local zname = MapName(q.zone)
-                q.here = (pzone and q.zone == pzone) or (not q.zone and pzoneName ~= nil and header == pzoneName) or false
+                -- "This zone" only when the game places the quest here (its map or its pin);
+                -- the log header is only the quest's category (Pearl Diving: header Badlands,
+                -- map Stranglethorn), so it never makes a quest "here".
+                q.here = (pzone and q.zone == pzone) or false
                 q.group = q.here and "\0here" or (zname or header or L.UNKNOWN_ZONE)
                 q.eta = TravelSeconds(q, pmap, px, py)
                 q.rewards = ns:GetRewards(id)
@@ -507,7 +510,14 @@ local function CollectQuests()
                 q.chain = ns:GetChain(id, q.map or pmap)
                 q.qtype, q.qtypeName = ns:GetQuestType(id)
                 q.kind = header and kinds[header] or nil
-                q.side, q.sideText, q.turnSide, q.objInside = ns:GetTurnInSide(q)
+                q.side, q.sideText, q.turnSide, q.objInside, q.dungeon = ns:GetTurnInSide(q)
+                -- In progress: where to do it. The dungeon it is for (Dungeon Journal), else
+                -- the log header of a quest the game tags as a dungeon quest (Maraudon...).
+                if not q.ready then
+                    q.doIn = q.dungeon or ((q.qtype == "dungeon" or q.qtype == "raid") and not q.kind and header) or nil
+                    -- inside / outside the instance: only from Forever Dungeon Journal (the game does not say)
+                    if q.doIn then q.objPlace, q.objLines, q.fdj = ns:ObjectivePlace(id) end
+                end
                 -- Ready, turned in outside the dungeon (Forever Dungeon Journal), but the
                 -- game points at the dungeon or gives no spot (Mythology of the Titans:
                 -- book from Scarlet Monastery, turn-in in Ironforge): group it by the
@@ -1412,6 +1422,10 @@ local function RewardTags(q, xpState)
         t[#t + 1] = "|cffff8040" .. L.TAG_INSIDE .. "|r"
     elseif db.showPlace and q.side == "outside" then
         t[#t + 1] = "|cff80c8ff" .. L.TAG_OUTSIDE .. "|r"
+    elseif db.showPlace and not q.ready and q.doIn then
+        local where = (q.objPlace == "inside" and L.TAG_DO_INSIDE) or (q.objPlace == "outside" and L.TAG_DO_OUTSIDE)
+            or (q.objPlace == "both" and L.TAG_DO_BOTH) or L.TAG_DO_IN
+        t[#t + 1] = "|cffff8040" .. where:format(q.doIn) .. "|r"
     elseif db.showPlace and q.place == "dungeon" then
         t[#t + 1] = "|cffff8040" .. L.TAG_DUNGEON .. "|r"
     end
@@ -1629,10 +1643,18 @@ local function Row_OnEnter(self)
     if wp and wp ~= "" then GameTooltip:AddLine(wp, 1, 0.82, 0, true) end
     if q.dist then GameTooltip:AddLine(L.DISTANCE:format(math.floor(q.dist + 0.5)), 0.8, 0.8, 0.8) end
     if q.eta then GameTooltip:AddLine(L.TRAVEL:format(FormatTime(q.eta)), 0.8, 0.8, 0.8) end
-    if q.side or q.objInside then
-        if not q.ready and q.objInside then
-            GameTooltip:AddLine(L.SIDE_OBJECTIVES, 1, 0.55, 0.25)
+    -- (no "objectives inside the dungeon" line: neither the game nor the Dungeon
+    -- Journal says where the objectives are; Solution to Doom's tablet is not placed)
+    if not q.ready and q.doIn then
+        -- where to do it: the Journal's own sentences (verbatim), or the missing dependency
+        if q.objLines and #q.objLines > 0 then
+            for _, l in ipairs(q.objLines) do GameTooltip:AddLine(l[1] .. ": " .. l[2], 1, 0.55, 0.25, true) end
+            GameTooltip:AddLine(L.SRC_FDJ, 0.6, 0.6, 0.6)
+        elseif not q.fdj then
+            GameTooltip:AddLine(L.NEED_FDJ, 0.6, 0.6, 0.6, true)
         end
+    end
+    if q.side or q.turnSide then
         local turn = q.turnSide or q.side
         if turn then
             local line = turn == "inside" and L.SIDE_INSIDE or L.SIDE_OUTSIDE

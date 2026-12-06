@@ -1,9 +1,13 @@
 # Changelog - Milkshakson - Ready Quests
 
-## Unreleased
+## 2.17.1
+- **Inside the instance or before its portal** (dungeon quests in progress): "Uldaman: before the portal" / "Uldaman: inside". The game does not say it, so this comes only from **Forever Dungeon Journal (optional)**, and only when its text says so or names a boss of that dungeon; the tooltip shows its sentence per objective. Without it, the tooltip says the dependency.
+- **Quests in progress show where to do them, ready ones where to turn them in.** A dungeon quest still in progress shows "In Uldaman" (the dungeon it is for, Forever Dungeon Journal) instead of the turn-in; once ready it shows "Turn in outside" / "Turn in inside". The turn-in of a quest in progress is in its tooltip.
+- **The dungeon tag says where you turn the quest in:** "Turn in outside" / "Turn in inside" (it said only "Outside" / "Inside", read as where the quest is). The tooltip no longer says "Objectives inside the dungeon": neither the game nor Forever Dungeon Journal says where the objectives are (Solution to Doom's tablet is not placed anywhere in the data).
+- "This zone" only when the game places the quest there (its map or its pin). A quest the game gives no place for is never "this zone" just because its quest log header has your zone's name (the header is only the quest's category: Pearl Diving is under Badlands, its map is Stranglethorn).
 - **Fix: inside a dungeon, only its quests are "here".** A quest the log files under the dungeon's name but whose map is elsewhere and is not a dungeon quest (Replacement Phial under "Uldaman", its map Arathi Highlands) no longer shows as inside.
 - **Fix: quests from another zone listed as "this zone".** A quest's pin can sit on a neighbouring zone's map: the Uldaman quests are pinned at the bottom of Loch Modan's map (Uldaman is under the Loch Modan / Badlands border), so in Loch Modan they were listed as "this zone". Now the zone of a quest is the game's own map for it (the one the world map opens for that quest: Badlands for Uldaman); the pin only gives the position. The route's next step is never used as a quest's place. Options > Diagnostics > "Quest places" (`/rq debug where`) lists, per quest, what the game says.
-- **Fix: "Inside" / "Outside" always means where you turn the quest in.** A dungeon quest still in progress showed "Inside" (its objectives are in the dungeon) even when you turn it in outside (Uldaman: Power Stones, Solution to Doom, Reclaimed Treasures...); now it shows the turn-in side (Forever Dungeon Journal), and the tooltip still says the objectives are inside.
+- **Fix: "Inside" / "Outside" always means where you turn the quest in.** A dungeon quest still in progress showed "Inside" (its objectives are in the dungeon) even when you turn it in outside (Uldaman: Power Stones, Solution to Doom, Reclaimed Treasures...); now it shows the turn-in side (Forever Dungeon Journal).
 - **Fix:** the Zone tab title inside a dungeon showed "?" instead of the dungeon name.
 
 ## 2.17.0

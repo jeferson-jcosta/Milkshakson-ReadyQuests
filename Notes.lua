@@ -4,6 +4,25 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "2.17.1",
+      en = {
+        "**In progress: where to do it; ready: where to turn it in.** A dungeon quest in progress shows its dungeon (\"In Uldaman\"); once ready, \"Turn in outside\" / \"Turn in inside\". The turn-in of a quest in progress is in its tooltip.",
+        "**Inside the instance or before its portal:** \"Uldaman: before the portal\" / \"Uldaman: inside\", for any dungeon. The game does not give this, so it needs **Forever Dungeon Journal** (optional) and is shown only when its text says so or names a boss of that dungeon; the tooltip shows its sentence per objective. Without it, the tooltip says what is missing.",
+        "**Quest places diagnostics:** Options > Diagnostics > \"Quest places\" (`/rq debug where`) lists, per quest, what the game says about where it is.",
+        "**\"This zone\" only when the game places the quest there.** The zone of a quest is now the game's own map for it (the one the world map opens for that quest). The Uldaman quests showed as Loch Modan quests (their pin is drawn on Loch Modan's map, under the border), and a quest the game gives no place for could show as \"this zone\" just because of its quest log header.",
+        "**Inside a dungeon, only its quests:** a quest filed under the dungeon's name but with its map elsewhere (Replacement Phial, under Uldaman, map Arathi Highlands) no longer shows as inside.",
+        "The tooltip no longer claims \"Objectives inside the dungeon\" without data.",
+        "The Zone tab title inside a dungeon shows the dungeon's name (it showed \"?\").",
+      },
+      pt = {
+        "**Em andamento: onde fazer; pronta: onde entregar.** Uma quest de masmorra em andamento mostra a masmorra (\"Em Uldaman\"); pronta, \"Entrega fora\" / \"Entrega dentro\". A entrega de uma quest em andamento fica no tooltip.",
+        "**Dentro da instância ou antes do portal:** \"Uldaman: antes do portal\" / \"Uldaman: dentro\", em qualquer masmorra. O jogo não informa isso, então precisa do **Forever Dungeon Journal** (opcional), e só aparece quando o texto dele diz isso ou cita um chefe daquela masmorra; o tooltip mostra a frase dele por objetivo. Sem ele, o tooltip diz o que falta.",
+        "**Diagnóstico do lugar das quests:** Opções > Diagnóstico > \"Lugar das quests\" (`/rq debug where`) lista, por quest, o que o jogo diz sobre onde ela está.",
+        "Correção: **\"Esta zona\" só quando o jogo coloca a quest ali.** A zona de uma quest agora é o mapa do próprio jogo para ela. As quests de Uldaman apareciam como de Loch Modan (o ponto delas fica no mapa de Loch Modan, embaixo da divisa), e uma quest sem lugar no jogo podia aparecer como \"desta zona\" só pelo cabeçalho do log.",
+        "Correção: **dentro de masmorra, só as quests dela:** uma quest no cabeçalho da masmorra mas com mapa em outro lugar (Replacement Phial, sob Uldaman, mapa Arathi Highlands) não aparece mais como de dentro.",
+        "Correção: o tooltip não afirma mais \"Objetivos dentro da masmorra\" sem dado.",
+        "Correção: o título da aba Zona dentro de masmorra mostra o nome dela (mostrava \"?\").",
+      } },
     { v = "2.17.0",
       en = {
         "**Class and Professions tabs:** your class quests (ready / in progress) and your profession quests grouped by profession, from where the game files them in your quest log. `/rq tab class` · `/rq tab prof`.",
