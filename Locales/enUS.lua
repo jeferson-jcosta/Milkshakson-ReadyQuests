@@ -221,6 +221,7 @@ L.CFG_DIAG_NOTE     = "Opens a window with what the game reports, to copy (Ctrl+
 L.CFG_DBG_GENERAL   = "General"
 L.CFG_DBG_TAXI      = "Flight points"
 L.CFG_DBG_KIND      = "Quest types"
+L.CFG_DBG_WHERE     = "Quest places"
 L.CFG_DBG_PARTNERS  = "Partners diagnostics"
 L.CFG_DBG_TIP       = "Opens the copy window with the details."
 L.CFG_DBG_PERF      = "Performance"

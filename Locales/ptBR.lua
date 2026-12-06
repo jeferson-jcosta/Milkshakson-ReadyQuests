@@ -221,6 +221,7 @@ L.CFG_DIAG_NOTE     = "Abre uma janela com o que o jogo informa, para copiar (Ct
 L.CFG_DBG_GENERAL   = "Geral"
 L.CFG_DBG_TAXI      = "Pontos de voo"
 L.CFG_DBG_KIND      = "Tipos de quest"
+L.CFG_DBG_WHERE     = "Lugar das quests"
 L.CFG_DBG_PARTNERS  = "Diagnóstico de parceiros"
 L.CFG_DBG_TIP       = "Abre a janela de cópia com os detalhes."
 L.CFG_DBG_PERF      = "Desempenho"

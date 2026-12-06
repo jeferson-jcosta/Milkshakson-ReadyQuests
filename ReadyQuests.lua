@@ -275,6 +275,7 @@ local function RebuildPOIs()
     add(pmap)
     add(ZoneOf(pmap))
     for _, p in pairs(poiCache) do add(p.listedOn) end
+    for id in pairs(wanted) do add(ns.QuestMap(id)) end -- each quest's own map (the game's)
 
     local found = {}
     local function scan(m)
@@ -341,6 +342,18 @@ local function RebuildPOIs()
     poiDirty = false
 end
 
+-- The game's own map for a quest, ignoring the route: GetQuestUiMapID(questID,
+-- true) (Forever takes ignoreWaypoints; Shortest Path Forever relies on it). The
+-- map the game opens for the quest: where its objectives are, or where you turn
+-- it in once complete. nil: the game gives none.
+function ns.QuestMap(id)
+    local f = rawget(_G, "GetQuestUiMapID")
+    if type(f) ~= "function" then return nil end
+    local ok, m = pcall(f, id, true)
+    if not ok or (issecretvalue and issecretvalue(m)) or type(m) ~= "number" or m <= 0 then return nil end
+    return m
+end
+
 -- Where the quest is: only its own POI on the map. C_QuestLog.GetNextWaypoint
 -- is NOT the quest's place: it is the next step of the route, usually the exit
 -- of the zone you are in (in Loch Modan the Uldaman quests and Replacement
@@ -405,7 +418,9 @@ local function InCurrentInstance(inst, q, zname)
     -- even if the quest log files it under the dungeon's name.
     if q.ready and q.turnSide == "outside" then return false end
     if q.map and q.map == inst.map then return true end
+    if q.qmap and q.qmap == inst.map then return true end
     if inst.ej and q.map and EJInstance(q.map) == inst.ej then return true end
+    if inst.ej and q.qmap and EJInstance(q.qmap) == inst.ej then return true end
     local n = inst.name
     return n ~= nil and (q.placeName == n or q.header == n or zname == n)
 end
@@ -464,7 +479,9 @@ local function CollectQuests()
                 q.ready = IsReady(id) and true or false
                 q.failed = C_QuestLog.IsFailed and C_QuestLog.IsFailed(id) or false
                 q.map, q.x, q.y = QuestLocation(id)
-                q.zone = ZoneOf(q.map)
+                -- Zone: the game's map for the quest first (never the route), then its POI's.
+                q.qmap = ns.QuestMap(id)
+                q.zone = ZoneOf(q.qmap) or ZoneOf(q.map)
 
                 -- Distance: world coordinates to the POI, else the client's own estimate.
                 local qc, qwx, qwy = WorldPos(q.map, q.x, q.y)
@@ -2562,6 +2579,35 @@ RunSlash = function(msg)
             end
             local u = ns:UndiscoveredTaxi(z)
             print(("    -> icon: %s"):format(u and (#u .. " undiscovered") or "none"))
+        end
+    elseif msg == "debug where" then
+        -- where each quest is, per API: the game's map for it (with / without the
+        -- route), its POI, the route's next step, and what ReadyQuests decided
+        local pmap = C_Map.GetBestMapForUnit("player")
+        print(("player map %s %s, zone %s %s"):format(tostring(pmap), tostring(MapName(pmap)), tostring(ZoneOf(pmap)), tostring(MapName(ZoneOf(pmap)))))
+        local function M(m) return m and (tostring(m) .. " " .. tostring(MapName(m))) or "-" end
+        local list = CollectQuests()
+        local byId = {}
+        for _, q in ipairs(list) do byId[q.id] = q end
+        local header
+        for i = 1, C_QuestLog.GetNumQuestLogEntries() do
+            local info = C_QuestLog.GetInfo(i)
+            if info and info.isHeader then
+                header = info.title
+            elseif info and info.questID and info.questID > 0 then
+                local id = info.questID
+                local f = rawget(_G, "GetQuestUiMapID")
+                local m1 = f and select(2, pcall(f, id, true))
+                local m2 = f and select(2, pcall(f, id, false))
+                local wm = C_QuestLog.GetNextWaypoint and select(2, pcall(C_QuestLog.GetNextWaypoint, id))
+                local p = poiCache[id]
+                local q = byId[id]
+                print(("#%d %s | log header=%s | ready=%s | GetQuestUiMapID(true)=%s (false)=%s | POI=%s | waypoint=%s | -> zone=%s here=%s group=%s"):format(
+                    id, tostring(info.title), tostring(header), tostring(IsReady(id) and true or false),
+                    M(type(m1) == "number" and m1 > 0 and m1 or nil), M(type(m2) == "number" and m2 > 0 and m2 or nil),
+                    p and (M(p.map) .. (" %.2f,%.2f"):format(p.x or 0, p.y or 0)) or "-", M(type(wm) == "number" and wm or nil),
+                    q and M(q.zone) or "-", q and tostring(q.here) or "-", q and tostring(q.group):gsub("%z", "") or "-"))
+            end
         end
     elseif msg == "debug kind" then
         -- what the game says about each quest's type (for class/profession detection)

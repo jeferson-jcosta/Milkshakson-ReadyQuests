@@ -1,7 +1,7 @@
 # Changelog - Milkshakson - Ready Quests
 
 ## Unreleased
-- **Fix: quests from another zone listed as "this zone".** A quest with no spot on your map (Uldaman quests, Replacement Phial, seen in Loch Modan) took the next step of the game's route (the exit of your zone) as its place. Now only the quest's own spot counts; otherwise it is grouped by its quest log header (Uldaman, Badlands...).
+- **Fix: quests from another zone listed as "this zone".** A quest with no spot on your map (Uldaman quests, Replacement Phial, seen in Loch Modan) took the next step of the game's route (the exit of your zone) as its place. Now the zone of a quest is the game's own map for it (the one the world map opens for that quest, never the route); its spot on the map only gives the position. Options > Diagnostics > "Quest places" (`/rq debug where`) lists, per quest, what the game says.
 - **Fix: "Inside" / "Outside" always means where you turn the quest in.** A dungeon quest still in progress showed "Inside" (its objectives are in the dungeon) even when you turn it in outside (Uldaman: Power Stones, Solution to Doom, Reclaimed Treasures...); now it shows the turn-in side (Forever Dungeon Journal), and the tooltip still says the objectives are inside.
 - **Fix:** the Zone tab title inside a dungeon showed "?" instead of the dungeon name.
 
