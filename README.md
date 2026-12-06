@@ -8,6 +8,8 @@
 - **Ready:** complete quests, easiest turn-in first.
 - **Active:** quests in progress with their objectives (`Wolves slain: 4/8`), nearest first.
 - **Zone** and **All:** the zone you are in, or your whole log with the count (`28/40`).
+- Every tab is an icon with its count (name on hover).
+- **Class** and **Professions**: your class quests, and your profession quests grouped by profession.
 
 ## 🎁 Rewards at a glance
 - `Lv+` when the turn-in levels you up, XP and gold.
@@ -52,6 +54,8 @@ CurseForge app, or download the zip from [Releases](../../releases) and extract 
 - **Prontas:** quests completas, entrega mais fácil primeiro.
 - **Andamento:** quests em progresso com os objetivos (`Lobos mortos: 4/8`), as mais perto primeiro.
 - **Zona** e **Todas:** a zona onde você está, ou o log inteiro com a contagem (`28/40`).
+- Cada aba é um ícone com a contagem (nome ao passar o mouse).
+- **Classe** e **Profissões**: suas quests de classe, e as de profissão agrupadas por profissão.
 
 ### 🎁 Recompensas à vista
 - `Lv+` quando a entrega sobe seu nível, XP e ouro.

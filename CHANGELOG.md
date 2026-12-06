@@ -1,5 +1,10 @@
 # Changelog - Milkshakson - Ready Quests
 
+## Unreleased
+- **Class and Professions tabs** (your class icon / a profession icon, with the count): your class quests (Ready / In progress), and your profession quests grouped by profession. From the quest log, where the game files them under your class or a profession name. `/rq tab class` · `/rq tab prof`.
+- **Tabs are icons now** (Ready = yellow ?, Active = grey ?, Zone = map, All = quest book, Class, Professions) with the count beside; the name shows on hover.
+- **Fix:** fishing, cooking and first aid quests were not recognised as profession quests when you had no second primary profession.
+
 ## 2.16.0
 
 - **Windows fit your monitor:** on a smaller screen (or a bigger UI scale) a window bigger than the screen gets smaller / scaled down to fit and stays inside the screen; again when the resolution or UI scale changes (shared MilkshaksonUI v14).

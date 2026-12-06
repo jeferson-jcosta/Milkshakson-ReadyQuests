@@ -380,7 +380,7 @@ local function Objectives(id)
     return out
 end
 
-ns.TABS = { "ready", "progress", "zone", "all" }
+ns.TABS = { "ready", "progress", "zone", "all", "class", "prof" }
 
 -- Inside a dungeon the game gives no player position, so distances are
 -- unknown there. Quests that belong to the instance you are in count as
@@ -421,7 +421,10 @@ local function KindNames()
     if UnitClass then cname, cfile = UnitClass("player") end
     if cname then t[cname] = { kind = "class", name = cname, file = cfile } end
     if GetProfessions and GetProfessionInfo then
-        for _, idx in ipairs({ GetProfessions() }) do
+        -- empty slots come as nil (no 2nd profession...): ipairs would stop there and miss fishing / cooking
+        local list = { GetProfessions() }
+        for k = 1, 6 do
+            local idx = list[k]
             if idx then
                 local ok, name, icon = pcall(GetProfessionInfo, idx)
                 if ok and name then t[name] = { kind = "profession", name = name, icon = icon } end
@@ -544,13 +547,16 @@ local function InTab(q, tab)
     if tab == "ready" then return q.ready end
     if tab == "progress" then return not q.ready end
     if tab == "zone" then return q.here end
+    -- class / profession quests: filed by the game under your class or a profession name
+    if tab == "class" then return q.kind ~= nil and q.kind.kind == "class" end
+    if tab == "prof" then return q.kind ~= nil and q.kind.kind == "profession" end
     return true
 end
 
 -- Groups the quests of one tab. Returns groups, count, pmap, px, py, counts (per tab).
 local function GetQuests(tab)
     local list, pmap, px, py, pzone = CollectQuests()
-    local counts = { ready = 0, progress = 0, zone = 0, all = 0, raw = #list }
+    local counts = { ready = 0, progress = 0, zone = 0, all = 0, class = 0, prof = 0, raw = #list }
     for _, q in ipairs(list) do
         for _, t in ipairs(ns.TABS) do
             if InTab(q, t) then counts[t] = counts[t] + 1 end
@@ -562,7 +568,9 @@ local function GetQuests(tab)
         if InTab(q, tab) then
             n = n + 1
             local key, title, here
-            if tab == "zone" then
+            if tab == "prof" then
+                key, title, here = q.kind.name, q.kind.name, false
+            elseif tab == "zone" or tab == "class" then
                 key = q.ready and "\1ready" or "\2progress"
                 title = q.ready and L.GROUP_READY or L.GROUP_PROGRESS
                 here = q.ready
@@ -574,7 +582,7 @@ local function GetQuests(tab)
             if not g then
                 g = { key = key, here = here, title = title, quests = {} }
                 -- Zone map of the group, for the undiscovered flight point icon.
-                if tab ~= "zone" then
+                if tab ~= "zone" and tab ~= "class" and tab ~= "prof" then
                     if q.here then
                         g.zone = (not ns.currentInstanceName) and pzone or nil
                     elseif q.zone and MapName(q.zone) == key then
@@ -591,10 +599,10 @@ local function GetQuests(tab)
     end
 
     for _, g in ipairs(groups) do table.sort(g.quests, byDist) end
-    if tab == "zone" then
+    if tab == "zone" or tab == "class" or tab == "prof" then
         table.sort(groups, function(a, b) return a.key < b.key end)
         -- (groups here are Ready / In progress: the zone's Quest Completist badge goes on the first one)
-        if groups[1] and not ns.currentInstanceName then groups[1].qcZone = pzone end
+        if tab == "zone" and groups[1] and not ns.currentInstanceName then groups[1].qcZone = pzone end
     else
         -- Nearest first: travel time (Shortest Path) when both groups have it,
         -- else straight-line distance; the current map only wins ties/unknowns.
@@ -1091,9 +1099,46 @@ shareBtn:SetScript("OnLeave", GameTooltip_Hide)
 shareBtn:Hide()
 
 -- Tab bar ------------------------------------------------------------------
+-- Icon of the class / profession tabs: your class (game atlas, else the class
+-- circles texture) and your first profession's icon.
+ns.TAB_ICON = {
+    ready = "Interface\\GossipFrame\\ActiveQuestIcon",          -- yellow ?: turn in
+    progress = "Interface\\GossipFrame\\IncompleteQuestIcon",   -- grey ?: in progress
+    zone = "Interface\\Icons\\INV_Misc_Map_01",                 -- map: this zone
+    all = "Interface\\Icons\\INV_Misc_Book_09",                 -- book: the quest log
+}
+function ns.TabIcon(b)
+    local fixed = ns.TAB_ICON[b.key]
+    if fixed then
+        if not rawget(b, "iconSet") then b.icon:SetTexture(fixed); b.iconSet = true end
+        return
+    end
+    if b.key == "class" then
+        local file = UnitClass and select(2, UnitClass("player"))
+        if type(file) == "string" and b.icon.SetAtlas and pcall(b.icon.SetAtlas, b.icon, "classicon-" .. file:lower()) then return end
+        local c = type(file) == "string" and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[file]
+        b.icon:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
+        if c then b.icon:SetTexCoord(c[1], c[2], c[3], c[4]) end
+    else
+        local icon
+        if GetProfessions and GetProfessionInfo then
+            local list = { GetProfessions() }
+            for k = 1, 6 do
+                local idx = list[k]
+                if idx then
+                    local ok, _, ic = pcall(GetProfessionInfo, idx)
+                    if ok and ic then icon = ic; break end
+                end
+            end
+        end
+        b.icon:SetTexture(icon or "Interface\\Icons\\Trade_BlackSmithing")
+        pcall(b.icon.SetTexCoord, b.icon, 0.08, 0.92, 0.08, 0.92)
+    end
+end
+
 local tabs = {}
-local TAB_LABEL = { ready = "TAB_READY", progress = "TAB_PROGRESS", zone = "TAB_ZONE", all = "TAB_ALL" }
-local TAB_TIP = { ready = "TAB_READY_TIP", progress = "TAB_PROGRESS_TIP", zone = "TAB_ZONE_TIP", all = "TAB_ALL_TIP" }
+local TAB_LABEL = { ready = "TAB_READY", progress = "TAB_PROGRESS", zone = "TAB_ZONE", all = "TAB_ALL", class = "TAB_CLASS", prof = "TAB_PROF" }
+local TAB_TIP = { ready = "TAB_READY_TIP", progress = "TAB_PROGRESS_TIP", zone = "TAB_ZONE_TIP", all = "TAB_ALL_TIP", class = "TAB_CLASS_TIP", prof = "TAB_PROF_TIP" }
 local tabBar = CreateFrame("Frame", nil, frame)
 tabBar:SetPoint("TOPLEFT", 6, -25)
 tabBar:SetPoint("TOPRIGHT", -6, -25)
@@ -1104,7 +1149,7 @@ local function SelectTab(key)
     Refresh()
 end
 
-for i, key in ipairs({ "ready", "progress", "zone", "all" }) do
+for i, key in ipairs(ns.TABS) do
     local b = CreateFrame("Button", nil, tabBar)
     b.key = key
     b:SetHeight(18)
@@ -1122,6 +1167,15 @@ for i, key in ipairs({ "ready", "progress", "zone", "all" }) do
     b.text:SetPoint("LEFT", 2, 0)
     b.text:SetPoint("RIGHT", -2, 0)
     b.text:SetWordWrap(false)
+    do
+        -- icon tabs: the name is in the tooltip
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetSize(14, 14)
+        b.icon:SetPoint("LEFT", 3, 0)
+        b.text:ClearAllPoints()
+        b.text:SetPoint("LEFT", b.icon, "RIGHT", 2, 0)
+        b.text:SetPoint("RIGHT", -2, 0)
+    end
     b:SetScript("OnClick", function(self) SelectTab(self.key) end)
     b:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_TOP")
@@ -1139,7 +1193,7 @@ local function LayoutTabs()
     local need, sum = {}, 0
     for i, b in ipairs(tabs) do
         local tw = b.text.GetUnboundedStringWidth and b.text:GetUnboundedStringWidth() or b.text:GetStringWidth()
-        need[i] = (tw or 40) + 10
+        need[i] = (tonumber(tw) or 40) + 10 + (rawget(b, "icon") and 16 or 0)
         sum = sum + need[i]
     end
     local free = w - 3 * 2
@@ -1173,7 +1227,9 @@ local function UpdateTabs(counts)
             local max = MaxQuests()
             if max then count = (" |cffffffff%d/%d|r"):format(n, max) end
         end
-        b.text:SetText(L[TAB_LABEL[b.key]] .. count)
+        ns.TabIcon(b)
+        b.text:SetText((count:gsub("^ ", "")))
+        b.icon:SetAlpha(active and 1 or 0.7)
         b.text:SetFontObject(active and GameFontHighlightSmall or GameFontNormalSmall)
         b.bg:SetColorTexture(1, 1, 1, active and 0.12 or 0.04)
         b.line:SetShown(active)
@@ -2123,6 +2179,10 @@ function RefreshNow()
         text = L.HEADER_PROGRESS:format(total)
     elseif db.tab == "zone" then
         text = L.HEADER_ZONE:format(MapName(ZoneOf(C_Map.GetBestMapForUnit("player"))) or "?", total)
+    elseif db.tab == "class" then
+        text = L.HEADER_CLASS:format((UnitClass and UnitClass("player")) or "?", total)
+    elseif db.tab == "prof" then
+        text = L.HEADER_PROF:format(total)
     else
         local max = MaxQuests()
         text = max and L.HEADER_ALL_MAX:format(total, max) or L.HEADER_ALL:format(total)
@@ -2430,7 +2490,8 @@ RunSlash = function(msg)
     elseif msg:match("^tab") then
         local arg = strtrim(msg:sub(4))
         local alias = { ready = "ready", prontas = "ready", progress = "progress", active = "progress",
-            andamento = "progress", zone = "zone", zona = "zone", all = "all", todas = "all" }
+            andamento = "progress", zone = "zone", zona = "zone", all = "all", todas = "all",
+            class = "class", classe = "class", prof = "prof", profession = "prof", profissao = "prof" }
         local key = alias[arg]
         if key then
             db.tab = key
