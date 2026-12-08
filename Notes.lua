@@ -4,6 +4,15 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "2.17.2",
+      en = {
+        "**Translation packs:** a separate addon can add a new language; the language picker lists it.",
+        "**Game names:** the dungeon a quest is for and item names now come from the game, in its language (they came in English).",
+      },
+      pt = {
+        "**Pacotes de tradução:** um addon separado pode adicionar um idioma novo; o seletor de idioma mostra ele.",
+        "Correção: o nome da masmorra de uma missão e os nomes de itens agora vêm do jogo, no idioma dele (vinham em inglês).",
+      } },
     { v = "2.17.1",
       en = {
         "**In progress: where to do it; ready: where to turn it in.** A dungeon quest in progress shows its dungeon (\"In Uldaman\"); once ready, \"Turn in outside\" / \"Turn in inside\". The turn-in of a quest in progress is in its tooltip.",
