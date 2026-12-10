@@ -22,7 +22,7 @@
 - **Quest partners** (beta): players on the same quest near you, with Invite / Whisper.
 
 ## 🎨 Your way
-- Replaces the game's, Questie's, QuestMaster's and EllesmereUI's trackers (one option each).
+- Replaces Questie's, QuestMaster's and EllesmereUI's trackers (one option each); the game's own tracker is never touched (collapse it with its button).
 - Resizable, movable, **Alliance / Horde** colors, **What's new** after each update, English and Português.
 
 ## 🤝 Fair play
@@ -70,7 +70,7 @@ CurseForge app, or download the zip from [Releases](../../releases) and extract 
 - **Parceiros de quest** (beta): jogadores na mesma quest perto de você, com Convidar / Sussurrar.
 
 ### 🎨 Do seu jeito
-- Substitui o tracker do jogo, do Questie, do QuestMaster e do EllesmereUI (uma opção para cada).
+- Substitui o tracker do Questie, do QuestMaster e do EllesmereUI (uma opção para cada); o tracker do próprio jogo nunca é mexido (recolha com o botão dele).
 - Redimensionável, móvel, cores da **Aliança / Horda**, **Novidades** a cada atualização, inglês e português.
 
 ### 🤝 Jogo limpo

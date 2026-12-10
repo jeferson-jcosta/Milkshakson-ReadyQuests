@@ -1,5 +1,10 @@
 # Changelog - Milkshakson - Ready Quests
 
+## Unreleased
+- **No more "blocked action" risk (shared MilkshaksonUI v16):** the addons' dialogs (copy link, confirmations) are their own windows; the game's popup system is never used (using it could make the game block one of its own actions, blame the addon and offer to disable it). If the game ever blocks something from a Milkshakson addon, the chat says which function, so it gets fixed.
+- **Fixed: "Milkshakson-ReadyQuests tried to perform an action only available to the Blizzard UI".** The addon no longer touches any game window: the game's quest tracker is never hidden (collapse it with its own button; Questie / QuestMaster / EllesmereUI trackers are still hidden), the map is not opened by the addon (click marks the quest on the map: press M), "Abandon quest" left the menu (use the game's quest log), Ctrl-click preview removed, Shift-click links go straight into the chat box.
+- **Quest partners:** the channel is joined only on your click (Options > Quest partners > Connect, or `/rq partners connect`); the game itself joins it again at every login. No more automatic whispers: the box's Whisper button sends it.
+
 ## 2.17.2
 - **Translation packs:** a separate addon (for example "Milkshakson-Translations") can add a new language without changing this one; the language picker in the options lists it (shared MilkshaksonUI v15, see README).
 - **Game names in the game's language:** the dungeon a quest is for ("In Razorfen Downs") now comes from the game by its instance ID, so a Portuguese client shows the Portuguese name (it came in English from Forever Dungeon Journal's data). Item names in the tooltip come from the game too; the Journal's sentences go through the Journal's own translation.

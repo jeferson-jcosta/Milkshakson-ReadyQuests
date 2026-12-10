@@ -43,7 +43,6 @@ function ns:BuildOptions(db)
     UI:Check(p, L.CFG_SHOW_OBJ, nil, function() return db.showObjectives end, function(v) db.showObjectives = v; R() end)
     UI:Check(p, L.CFG_AUTOSWITCH, nil, function() return db.autoSwitch end, function(v) db.autoSwitch = v; R() end)
     UI:Check(p, L.CFG_HIDE_QUESTIE, L.CFG_HIDE_TIP, function() return db.hideQuestie end, function(v) db.hideQuestie = v; R() end)
-    UI:Check(p, L.CFG_HIDE_BLIZZ, L.CFG_HIDE_TIP, function() return db.hideBlizzard end, function(v) db.hideBlizzard = v; R() end)
     UI:Check(p, L.CFG_HIDE_QM, L.CFG_HIDE_TIP, function() return db.hideQuestMaster end, function(v) db.hideQuestMaster = v; R() end)
     UI:Check(p, L.CFG_HIDE_EUI, L.CFG_HIDE_TIP, function() return db.hideEllesmere end, function(v) db.hideEllesmere = v; R() end)
     UI:Check(p, L.CFG_AVOID_FDJ, L.CFG_AVOID_FDJ_TIP, function() return db.avoidFDJ end, function(v) db.avoidFDJ = v; R() end)
@@ -51,9 +50,8 @@ function ns:BuildOptions(db)
     UI:Section(p, L.CFG_PARTNERS)
     UI:Check(p, L.CFG_PARTNERS_ON, L.CFG_PARTNERS_TIP, function() return db.partners end,
         function(v) db.partners = v; if ns.PartnersToggled then ns:PartnersToggled() end end)
-    UI:Check(p, L.CFG_PARTNERS_WHISPER, L.CFG_PARTNERS_WHISPER_TIP, function() return db.partnersWhisper end,
-        function(v) db.partnersWhisper = v end)
     UI:Buttons(p, {
+        { L.CFG_PARTNERS_CONNECT, function() SlashCmdList.READYQUESTS("partners connect") end, L.CFG_PARTNERS_CONNECT_TIP },
         { L.CFG_DBG_PARTNERS, function() SlashCmdList.READYQUESTS("debug partners") end, L.CFG_DBG_TIP },
     })
 
