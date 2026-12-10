@@ -51,9 +51,8 @@ end
 ---------------------------------------------------------------------------
 -- What we announce: zone + quests that need other players
 ---------------------------------------------------------------------------
--- Zone the player is in (subzone maps climb to their zone; dungeons stay).
-local function ZoneMap()
-    local m = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+-- Zone of a map (subzone maps climb to their zone; dungeons stay).
+local function ZoneOf(m)
     local guard = 0
     while m and guard < 6 do
         local info = C_Map.GetMapInfo(m)
@@ -66,15 +65,25 @@ local function ZoneMap()
     end
     return m
 end
+-- Zone the player is in.
+local function ZoneMap()
+    return ZoneOf(C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player"))
+end
 ns.PartnerZone = ZoneMap
 
--- flags: "g" group/elite/dungeon, "k" kill objective still open
-local function QuestFlags(info)
+-- flags: "g" group/elite, "k" kill objective still open.
+-- Only quests done HERE: never dungeon / raid quests (done inside an
+-- instance, somewhere else), and only quests whose map (the game's) is the
+-- zone you are in (a Westfall quest while you are in Stormwind: not offered).
+local function QuestFlags(info, zone)
     local id = info.questID
     if C_QuestLog.ReadyForTurnIn and C_QuestLog.ReadyForTurnIn(id) then return nil end
+    if ns.IsDungeonQuest and ns:IsDungeonQuest(id) then return nil end
+    local qmap = ns.QuestMap and ns.QuestMap(id)
+    if not (zone and qmap and ZoneOf(qmap) == zone) then return nil end
     local flags = ""
     local kind = ns.GetQuestType and ns:GetQuestType(id)
-    if kind == "group" or kind == "dungeon" or kind == "raid" or (info.suggestedGroup or 0) > 1 then
+    if kind == "group" or (info.suggestedGroup or 0) > 1 then
         flags = flags .. "g"
     end
     local objs = C_QuestLog.GetQuestObjectives and C_QuestLog.GetQuestObjectives(id) or {}
@@ -86,11 +95,12 @@ end
 
 local function MyQuests()
     local out, n = {}, 0
+    local zone = ZoneMap()
     local num = C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetNumQuestLogEntries() or 0
     for i = 1, num do
         local info = C_QuestLog.GetInfo(i)
         if info and not info.isHeader and not info.isHidden and info.questID and info.questID > 0 then
-            local f = QuestFlags(info)
+            local f = QuestFlags(info, zone)
             if f and n < MAX_IDS then
                 out[info.questID] = f
                 n = n + 1

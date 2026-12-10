@@ -441,6 +441,16 @@ end
 -- the dungeon ("inside") even when it is turned in outside (e.g. Mythology of
 -- the Titans: book in Scarlet Monastery, turn-in in Ironforge). Once ready,
 -- side = where the turn-in is.
+-- Dungeon / raid quest: the game's tag, or listed by Forever Dungeon Journal
+-- (optional) for a dungeon (old quests often have no tag).
+function ns:IsDungeonQuest(questID)
+    local kind = ns:GetQuestType(questID)
+    if kind == "dungeon" or kind == "raid" then return true end
+    local idx = FDJIndex()
+    local e = idx and idx[questID]
+    return (e and e.dungeon) and true or false
+end
+
 function ns:GetTurnInSide(q)
     local isDungeonQuest = q.qtype == "dungeon" or q.qtype == "raid"
     local idx = FDJIndex()

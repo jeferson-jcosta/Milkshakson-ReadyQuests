@@ -1990,14 +1990,31 @@ end
 -- hiding a Blizzard frame from an addon runs the game's code with the addon's
 -- taint, and the game can then block one of its own actions and blame this
 -- addon ("only available to the Blizzard UI").
-local BLIZZARD_TRACKER = { ObjectiveTrackerFrame = true, QuestWatchFrame = true }
-local function IsBlizzard(f) return trackerOf[f] and BLIZZARD_TRACKER[trackerOf[f][1]] or false end
+-- (one local table: the main chunk is at Lua's 200-locals limit)
+local gameTracker = { names = { ObjectiveTrackerFrame = true, QuestWatchFrame = true }, guarded = {}, setting = false }
+function gameTracker.Is(f) return trackerOf[f] and gameTracker.names[trackerOf[f][1]] or false end
+
+-- The game fades / re-shows its tracker by itself (combat, quest updates):
+-- while we hide it, any alpha it sets goes back to 0 (a secure post-hook).
+function gameTracker.Guard(f)
+    local G = gameTracker
+    if G.guarded[f] or not hooksecurefunc then return end
+    G.guarded[f] = true
+    pcall(hooksecurefunc, f, "SetAlpha", function(self, a)
+        if G.setting or not hiddenByUs[self] or (tonumber(a) or 0) <= 0 then return end
+        G.setting = true
+        self:SetAlpha(0)
+        G.setting = false
+    end)
+end
 
 local function Suppress(f)
     if not hiddenByUs[f] then wasShown[f] = f:IsShown() end
     hiddenByUs[f] = true
+    gameTracker.setting = true
     f:SetAlpha(0)
-    if IsBlizzard(f) then return end
+    gameTracker.setting = false
+    if gameTracker.Is(f) then gameTracker.Guard(f) return end
     if CanToggle(f) and f:IsShown() then f:Hide() end
 end
 
@@ -2008,7 +2025,7 @@ local function Release(f)
     f:SetAlpha(1)
     local shown = wasShown[f]
     wasShown[f] = nil
-    if IsBlizzard(f) then return end -- only its alpha was changed
+    if gameTracker.Is(f) then return end -- only its alpha was changed
     -- QuestMaster's / EllesmereUI's frames that were hidden when we took over
     -- stay as their addon left them.
     if not GAME_TRACKER[trackerOf[f][1]] and not shown then return end
