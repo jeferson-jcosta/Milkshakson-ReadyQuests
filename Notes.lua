@@ -4,6 +4,15 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "2.17.3",
+      en = {
+        "**\"Action only available to the Blizzard UI\" warning:** fixed. The game’s quest tracker is just made invisible while the window is open (it stays invisible even when the game fades it back in), so the game no longer blocks its own actions because of the addon.",
+        "**Quest partners:** only quests you do where you are: never dungeon or raid quests, and only quests of the zone you are in (teleporting to Stormwind no longer offers a partner for a dungeon quest done elsewhere).",
+      },
+      pt = {
+        "Correção: o aviso \"ação disponível só para a interface da Blizzard\" não aparece mais. O tracker de quests do jogo só fica invisível enquanto a janela está aberta (continua invisível mesmo quando o jogo tenta mostrar de novo).",
+        "Correção: **parceiros de quest** só para quests feitas onde você está: nunca quests de masmorra ou raide, e só quests da sua zona (ao teleportar para Ventobravo não aparece mais parceiro de uma quest de masmorra de outro lugar).",
+      } },
     { v = "2.17.2",
       en = {
         "**Translation packs:** a separate addon can add a new language; the language picker lists it.",
