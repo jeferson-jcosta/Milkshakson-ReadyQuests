@@ -1,11 +1,8 @@
 -- Quest partners: other players with this addon in the same zone who have the
 -- same kill or group/elite quest. The addon talks to the other copies with
 -- addon messages on a hidden custom channel (no other addon needed); when one
--- matches, a small box offers Invite / Whisper (only on your click).
--- Joining / leaving the channel is done only from your own click (option,
--- button or /rq partners): the game may block channel calls made by an addon
--- on its own, and then offers to disable it. The channel is permanent, so the
--- game itself joins it again at every login.
+-- matches, a small box offers Invite / Whisper, and one of the two players
+-- (only one, so nobody gets two whispers) whispers the other automatically.
 local _, ns = ...
 local L = ns.L
 local PREFIX_CHAT = "|cff33ff99[ReadyQuests]|r "
@@ -17,12 +14,16 @@ local SEND_EVERY = 60        -- s between announces when nothing changed
 local MIN_GAP = 10           -- s between two announces
 local PEER_TTL = 300         -- s a peer's last announce is trusted
 local NOTIFY_AGAIN = 900     -- s before the same player/quest is offered again
+local WHISPER_GAP = 60       -- s between two automatic whispers (any player)
 local MAX_IDS = 30
 
 local db
 local peers = {}             -- guid -> { name, map, ids = {id=flags}, at }
 local notified = {}          -- guid..":"..questID -> time
+local whispered = {}         -- guid -> time
+local lastWhisper = -math.huge
 local lastSent, lastPayload = -math.huge, nil
+local joinTried = false
 local dbg = { sent = 0, got = 0 }
 
 local function Now() return GetTime() end
@@ -120,18 +121,22 @@ local function ChannelID()
     if type(id) == "number" and id > 0 then return id end
 end
 
--- Only from a click (hardware event). Kept out of the chat windows with the
--- game's own C function (the chat frames' Lua is never called).
+local function HideFromChat()
+    if not ChatFrame_RemoveChannel then return end
+    for i = 1, (NUM_CHAT_WINDOWS or 10) do
+        local f = _G["ChatFrame" .. i]
+        if f then pcall(ChatFrame_RemoveChannel, f, CHANNEL) end
+    end
+end
+
 local function Join()
     if not Enabled() or ChannelID() then return end
     if Restricted() then return end
-    local join = JoinPermanentChannel or JoinChannelByName
+    joinTried = true
+    local join = JoinTemporaryChannel or JoinChannelByName
     if join then pcall(join, CHANNEL) end
-    if RemoveChatWindowChannel then
-        for i = 1, (NUM_CHAT_WINDOWS or 10) do pcall(RemoveChatWindowChannel, i, CHANNEL) end
-    end
+    HideFromChat()
 end
-ns.PartnersJoin = function() Join() end
 
 local function Leave()
     if ChannelID() and LeaveChannelByName and not Restricted() then
@@ -143,7 +148,7 @@ local function Send(force)
     if not Enabled() then return end
     if Restricted() then return end
     local id = ChannelID()
-    if not id then return end -- joining waits for the player's click
+    if not id then Join() return end
     local now = Now()
     if now - lastSent < MIN_GAP then return end
     local p = Payload()
@@ -260,6 +265,13 @@ local function Match(guid)
             notified[key] = now
             local flags = my .. f
             Offer(peer, id, flags)
+            -- Only one of the two whispers: the one with the smaller GUID.
+            if db.partnersWhisper and UnitGUID("player") < guid
+                and (not whispered[guid] or now - whispered[guid] > NOTIFY_AGAIN)
+                and now - lastWhisper > WHISPER_GAP then
+                whispered[guid], lastWhisper = now, now
+                Whisper(peer.name, id)
+            end
             dbg.lastMatch = ("%s #%d %s"):format(peer.name, id, flags)
             return
         end
@@ -311,18 +323,12 @@ ev:SetScript("OnEvent", function(_, event, ...)
     if event == "CHAT_MSG_ADDON" then
         OnAddonMessage(...)
     elseif event == "PLAYER_ENTERING_WORLD" then
-        -- the game joins its saved channels by itself a few s after login;
-        -- if ours is not there, tell how to connect (a click is needed)
-        C_Timer.After(15, function()
-            if Enabled() and not ChannelID() and not ns.partnersHinted then
-                ns.partnersHinted = true
-                if ns.Say then ns.Say(L.PARTNERS_CONNECT_HINT) end
-            end
-            Soon(3)
-        end)
-    elseif event == "CHAT_MSG_CHANNEL_NOTICE" then
-        Soon(2)
+        -- the game sets up its own channels first
+        C_Timer.After(10, function() Join() Soon(3) end)
+    elseif event == "CHANNEL_UI_UPDATE" or event == "CHAT_MSG_CHANNEL_NOTICE" then
+        if ChannelID() then HideFromChat() end
     elseif event == "PLAYER_REGEN_ENABLED" then
+        if not ChannelID() and joinTried then Join() end
         Soon(2)
     else -- quest log / zone changes
         Soon(5)
@@ -343,8 +349,8 @@ function ns:PartnersDebug()
     local n = 0
     for _ in pairs(peers) do n = n + 1 end
     local lines = {
-        ("partners=%s channel=%s id=%s zone=%s"):format(tostring(db and db.partners),
-            CHANNEL, tostring(ChannelID()), tostring(ZoneMap())),
+        ("partners=%s whisper=%s channel=%s id=%s zone=%s"):format(tostring(db and db.partners),
+            tostring(db and db.partnersWhisper), CHANNEL, tostring(ChannelID()), tostring(ZoneMap())),
         ("sent=%d got=%d peers=%d"):format(dbg.sent, dbg.got, n),
         "last sent: " .. tostring(dbg.lastSent),
         "last match: " .. tostring(dbg.lastMatch),

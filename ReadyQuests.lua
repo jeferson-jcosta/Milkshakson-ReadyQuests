@@ -31,7 +31,7 @@ local db
 local defaults = { shown = true, locked = false, lockSize = false, autoHide = true, point = nil, locale = nil,
     width = WIDTH, maxHeight = 400, fitHeight = true, showRewards = true, showPlace = true, showChain = true, showKind = true, showDistance = false, showTaxi = true, upgradeSource = "auto", goldMin = 0,
     tab = "ready", collapsed = {}, showObjectives = true, autoSwitch = true,
-    hideQuestie = true, hideQuestMaster = true, hideEllesmere = true, partners = true, collapsedWindow = false, avoidFDJ = true, travelTimes = true, completist = true }
+    hideQuestie = true, hideBlizzard = true, hideQuestMaster = true, hideEllesmere = true, partners = true, partnersWhisper = true, collapsedWindow = false, avoidFDJ = true, travelTimes = true, completist = true }
 local MIN_W, MIN_H, MAX_W, MAX_H = 220, 70, 800, 1200
 
 ---------------------------------------------------------------------------
@@ -655,23 +655,13 @@ local function GetReadyQuests() return GetQuests("ready") end
 ---------------------------------------------------------------------------
 -- Navigation
 ---------------------------------------------------------------------------
--- Marks the quest on the map (the game's super-track: arrow + map pin).
--- The map itself is never opened from here: opening game windows from an
--- addon (QuestMapFrame_OpenToQuestDetails, ShowUIPanel...) taints them and
--- the game can then block its own actions and blame this addon.
 local function OpenOnMap(q)
     if C_SuperTrack and C_SuperTrack.SetSuperTrackedQuestID then
         C_SuperTrack.SetSuperTrackedQuestID(q.id)
     end
-end
-
--- Shift-click: the link goes into the chat box being typed in (if any). Only
--- the edit box's own method is called, never the game's chat Lua.
-local function InsertLink(link)
-    if not link then return end
-    local get = (ChatFrameUtil and ChatFrameUtil.GetActiveWindow) or ChatEdit_GetActiveWindow
-    local eb = get and get()
-    if eb and eb.Insert then eb:Insert(link) end
+    if QuestMapFrame_OpenToQuestDetails and not InCombatLockdown() then
+        QuestMapFrame_OpenToQuestDetails(q.id)
+    end
 end
 
 local function NavigateTo(q)
@@ -736,6 +726,16 @@ local function ShareQuest(q)
     end
     local ok = pcall(QuestLogPushQuest)
     if ok then Say(L.SHARE_SENT:format(q.title or "?")) end
+end
+
+local function AbandonQuest(q)
+    if not (C_QuestLog.SetSelectedQuest and C_QuestLog.SetAbandonQuest and StaticPopup_Show) then
+        OpenOnMap(q)
+        return
+    end
+    C_QuestLog.SetSelectedQuest(q.id)
+    C_QuestLog.SetAbandonQuest()
+    StaticPopup_Show("ABANDON_QUEST", q.title)
 end
 
 -- Ask for help: post the quest (link + what is still missing) in party/raid
@@ -846,6 +846,10 @@ local function QuestMenu(owner, q)
             function() if canShare then ShareQuest(q) end end)
         if not canShare and share and share.SetEnabled then pcall(share.SetEnabled, share, false) end
         if not q.ready then HelpMenu(root, q) end
+        local canAbandon = not C_QuestLog.CanAbandonQuest or C_QuestLog.CanAbandonQuest(q.id)
+        if canAbandon then
+            root:CreateButton("|cffff4040" .. L.MENU_ABANDON .. "|r", function() AbandonQuest(q) end)
+        end
     end)
 end
 
@@ -1541,7 +1545,12 @@ end
 local function ItemButton_OnClick(self)
     local it = self.item
     if not (it and it.link) then return end
-    if IsShiftKeyDown() then InsertLink(it.link) end
+    if IsShiftKeyDown() then
+        local insert = (ChatFrameUtil and ChatFrameUtil.InsertLink) or ChatEdit_InsertLink
+        if insert then insert(it.link) end
+    elseif IsControlKeyDown() and DressUpItemLink then
+        DressUpItemLink(it.link)
+    end
 end
 
 local function CreateItemButtons(row)
@@ -1693,7 +1702,9 @@ local function Row_OnClick(self, button)
     local q = self.quest
     if not q then return end
     if IsShiftKeyDown() then
-        InsertLink(GetQuestLink(q.id))
+        local link = GetQuestLink(q.id)
+        local insert = (ChatFrameUtil and ChatFrameUtil.InsertLink) or ChatEdit_InsertLink
+        if link and insert then insert(link) end
     elseif button == "RightButton" then
         QuestMenu(self, q)
     else
@@ -1945,21 +1956,19 @@ end
 ---------------------------------------------------------------------------
 -- Refresh
 ---------------------------------------------------------------------------
--- Other addons' quest trackers hidden while this window is shown: frame
--- name -> the option(s) that hide it. Frames of optional addons are looked up
--- by name every time (some are created late), nothing is required.
--- The game's own tracker (ObjectiveTrackerFrame) is NEVER touched: hiding a
--- Blizzard frame from an addon taints it, and the game can then block its
--- own actions ("only available to the Blizzard UI") and blame this addon.
--- The player collapses it with its own button; the game remembers that.
+-- Other quest trackers hidden while this window is shown: frame name -> the
+-- option(s) that hide it. Frames of optional addons are looked up by name
+-- every time (some are created late), nothing is required.
 local TRACKERS = {
     { "Questie_BaseFrame", "hideQuestie" },
+    { "ObjectiveTrackerFrame", "hideBlizzard" },
+    { "QuestWatchFrame", "hideBlizzard" },
     { "QuestMasterTrackerFrame", "hideQuestMaster" },
     { "EUI_CustomQuestTracker", "hideEllesmere" },
-    -- EllesmereUI's panel behind the tracker (its own frame on UIParent)
-    { "EllesmereUIQTBackground", "hideEllesmere" },
+    -- EllesmereUI's panel behind the game's tracker (its own frame on UIParent)
+    { "EllesmereUIQTBackground", "hideEllesmere", "hideBlizzard" },
 }
-local GAME_TRACKER = { Questie_BaseFrame = true }
+local GAME_TRACKER = { Questie_BaseFrame = true, ObjectiveTrackerFrame = true, QuestWatchFrame = true }
 local trackerOf = {} -- frame -> its TRACKERS entry
 local hiddenByUs, wasShown = {}, {}
 local hooked = {}
@@ -2678,10 +2687,6 @@ RunSlash = function(msg)
         db.partners = not db.partners
         if ns.PartnersToggled then ns:PartnersToggled() end
         Say((db.partners and L.PARTNERS_ON or L.PARTNERS_OFF))
-    elseif msg == "partners connect" then
-        if not db.partners then db.partners = true end
-        if ns.PartnersToggled then ns:PartnersToggled() end
-        Say(L.PARTNERS_ON)
     elseif msg == "debug" then
         local pmap = C_Map.GetBestMapForUnit("player")
         local pinfo = pmap and C_Map.GetMapInfo(pmap)
@@ -2701,8 +2706,8 @@ RunSlash = function(msg)
                     tostring(hiddenByUs[f] or false)))
             end
         end
-        Say(("hideQuestie=%s hideQuestMaster=%s hideEllesmere=%s maxQuests=%s"):format(tostring(db.hideQuestie),
-            tostring(db.hideQuestMaster), tostring(db.hideEllesmere), tostring(MaxQuests())))
+        Say(("hideQuestie=%s hideBlizzard=%s hideQuestMaster=%s hideEllesmere=%s maxQuests=%s"):format(tostring(db.hideQuestie),
+            tostring(db.hideBlizzard), tostring(db.hideQuestMaster), tostring(db.hideEllesmere), tostring(MaxQuests())))
         local pm = C_Map.GetBestMapForUnit("player")
         local iname, itype, _, _, _, _, _, iid = GetInstanceInfo()
         Say(("instance: name=%s type=%s id=%s | EJ(playerMap)=%s | zoneOf=%s %s"):format(
