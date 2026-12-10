@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Ready Quests
 
+## Unreleased
+- **Fixed: "Milkshakson-ReadyQuests tried to perform an action only available to the Blizzard UI".** The game's quest tracker is now only made invisible while this window is open (never hidden by the addon), and the quest partners channel is kept out of the chat windows with the game's own function instead of the chat windows' code. Everything works as before.
+
 ## 2.17.2
 - **Translation packs:** a separate addon (for example "Milkshakson-Translations") can add a new language without changing this one; the language picker in the options lists it (shared MilkshaksonUI v15, see README).
 - **Game names in the game's language:** the dungeon a quest is for ("In Razorfen Downs") now comes from the game by its instance ID, so a Portuguese client shows the Portuguese name (it came in English from Forever Dungeon Journal's data). Item names in the tooltip come from the game too; the Journal's sentences go through the Journal's own translation.

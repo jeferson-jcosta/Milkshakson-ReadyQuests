@@ -121,12 +121,11 @@ local function ChannelID()
     if type(id) == "number" and id > 0 then return id end
 end
 
+-- The game's C function only: ChatFrame_RemoveChannel is the chat frames' Lua,
+-- and calling it from an addon (timers / zone events) taints the game's chat.
 local function HideFromChat()
-    if not ChatFrame_RemoveChannel then return end
-    for i = 1, (NUM_CHAT_WINDOWS or 10) do
-        local f = _G["ChatFrame" .. i]
-        if f then pcall(ChatFrame_RemoveChannel, f, CHANNEL) end
-    end
+    if not RemoveChatWindowChannel then return end
+    for i = 1, (NUM_CHAT_WINDOWS or 10) do pcall(RemoveChatWindowChannel, i, CHANNEL) end
 end
 
 local function Join()

@@ -1986,10 +1986,18 @@ local function CanToggle(f)
     return not InCombatLockdown() or not (f.IsProtected and f:IsProtected())
 end
 
+-- The game's own tracker is only made invisible (alpha), never Hide()/Show():
+-- hiding a Blizzard frame from an addon runs the game's code with the addon's
+-- taint, and the game can then block one of its own actions and blame this
+-- addon ("only available to the Blizzard UI").
+local BLIZZARD_TRACKER = { ObjectiveTrackerFrame = true, QuestWatchFrame = true }
+local function IsBlizzard(f) return trackerOf[f] and BLIZZARD_TRACKER[trackerOf[f][1]] or false end
+
 local function Suppress(f)
     if not hiddenByUs[f] then wasShown[f] = f:IsShown() end
     hiddenByUs[f] = true
     f:SetAlpha(0)
+    if IsBlizzard(f) then return end
     if CanToggle(f) and f:IsShown() then f:Hide() end
 end
 
@@ -2000,6 +2008,7 @@ local function Release(f)
     f:SetAlpha(1)
     local shown = wasShown[f]
     wasShown[f] = nil
+    if IsBlizzard(f) then return end -- only its alpha was changed
     -- QuestMaster's / EllesmereUI's frames that were hidden when we took over
     -- stay as their addon left them.
     if not GAME_TRACKER[trackerOf[f][1]] and not shown then return end
