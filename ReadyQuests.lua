@@ -503,6 +503,12 @@ local function CollectQuests()
                 -- the log header is only the quest's category (Pearl Diving: header Badlands,
                 -- map Stranglethorn), so it never makes a quest "here".
                 q.here = (pzone and q.zone == pzone) or false
+                -- In progress without a pin: the game has no spot for the objectives, and its
+                -- map for the quest is then the giver's / turn-in's (Gosmologia: map Ironforge,
+                -- oozes in Felwood) -> never "this zone"; filed under the log header instead.
+                if q.here and not q.ready and not q.map then
+                    q.here, zname = false, header or zname
+                end
                 q.group = q.here and "\0here" or (zname or header or L.UNKNOWN_ZONE)
                 q.eta = TravelSeconds(q, pmap, px, py)
                 q.rewards = ns:GetRewards(id)
