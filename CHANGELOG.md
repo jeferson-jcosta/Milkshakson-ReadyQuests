@@ -1,7 +1,7 @@
 # Changelog - Milkshakson - Ready Quests
 
 ## Unreleased
-- **Fixed: a quest in progress listed under "On this map" because you were where it is turned in** (a quest turned in at Ironforge, done in another zone). When the game has no map spot for a quest in progress, its map for the quest is the giver's / turn-in's, not where you do it: such a quest is now listed under its quest log header instead.
+- **Fixed: a quest in progress shown as a quest of the place where it is turned in** (Gosmologia under Ironforge). When the game marks no map spot for a quest in progress, its map for the quest and its log header can be the turn-in's, not where you do it: such a quest is now under "Unknown location", without a distance, and its tooltip says the game does not mark where to do it.
 
 ## 2.17.3
 - **Fixed: "Milkshakson-ReadyQuests tried to perform an action only available to the Blizzard UI".** The game's quest tracker is now only made invisible while this window is open (never hidden by the addon), and the quest partners channel is kept out of the chat windows with the game's own function instead of the chat windows' code. Everything works as before.

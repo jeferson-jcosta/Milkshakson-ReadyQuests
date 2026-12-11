@@ -503,13 +503,15 @@ local function CollectQuests()
                 -- the log header is only the quest's category (Pearl Diving: header Badlands,
                 -- map Stranglethorn), so it never makes a quest "here".
                 q.here = (pzone and q.zone == pzone) or false
-                -- In progress without a pin: the game has no spot for the objectives, and its
-                -- map for the quest is then the giver's / turn-in's (Gosmologia: map Ironforge,
-                -- oozes in Felwood) -> never "this zone"; filed under the log header instead.
-                if q.here and not q.ready and not q.map then
-                    q.here, zname = false, header or zname
-                end
                 q.group = q.here and "\0here" or (zname or header or L.UNKNOWN_ZONE)
+                -- In progress without a pin: the game has no spot for the objectives, and its
+                -- map for the quest (and its log header) can be the giver's / turn-in's
+                -- (debug where 2026-12-11: Gosmologia, header + map Ironforge, no POI, oozes
+                -- elsewhere) -> "Unknown location", no distance (it would be to that map).
+                q.noSpot = (not q.ready and not q.map and q.qmap) and true or false
+                if q.noSpot then
+                    q.here, q.group, q.dist = false, L.UNKNOWN_ZONE, nil
+                end
                 q.eta = TravelSeconds(q, pmap, px, py)
                 q.rewards = ns:GetRewards(id)
                 q.place, q.placeName = ns:GetPlace(q.map, q.x, q.y)
@@ -1639,6 +1641,10 @@ local function Row_OnEnter(self)
     local where = MapName(q.zone) or q.header or L.UNKNOWN_ZONE
     if q.ready then
         GameTooltip:AddLine(L.TURNIN_AT:format(where), 1, 1, 1)
+    elseif rawget(q, "noSpot") then
+        -- the game marks no spot for it: say so, and what its map for the quest is
+        GameTooltip:AddLine(L.NO_SPOT, 1, 1, 1, true)
+        GameTooltip:AddLine(L.GAME_MAP:format(where), 0.7, 0.7, 0.7, true)
     else
         GameTooltip:AddLine(L.OBJECTIVE_AT:format(where), 1, 1, 1)
     end
