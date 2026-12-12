@@ -31,6 +31,8 @@ function ns:BuildOptions(db)
     UI:Check(p, L.CFG_COMPLETIST, L.CFG_COMPLETIST_TIP, function() return db.completist end, function(v) db.completist = v; R() end)
     UI:Check(p, L.CFG_SHOW_TAXI, L.CFG_SHOW_TAXI_TIP, function() return db.showTaxi end, function(v) db.showTaxi = v; R() end)
     UI:Check(p, L.CFG_ABANDON_ITEMS, L.CFG_ABANDON_ITEMS_TIP, function() return db.abandonItems ~= false end, function(v) db.abandonItems = v end)
+    UI:Check(p, L.CFG_BAG_BUTTON, L.CFG_BAG_BUTTON_TIP, function() return db.bagButton ~= false end,
+        function(v) db.bagButton = v; if ns.QuestItems then ns.QuestItems.SyncBagButton() end end)
     UI:Note(p, L.CFG_UPGRADE)
     UI:Radio(p, {
         { "auto", L.CFG_UP_AUTO }, { "pawn", "Pawn" }, { "gearquest", "GearQuest" }, { "ilvl", L.CFG_UP_ILVL },

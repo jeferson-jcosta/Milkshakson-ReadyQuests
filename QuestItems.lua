@@ -1,14 +1,18 @@
 -- Abandon a quest -> a list of its items in your bags, each with "Delete".
 -- When the game asks to abandon (C_QuestLog.SetAbandonQuest, from our menu or
--- the game's own), we note the quest: its objectives' text and its usable
+-- the game's own), we note the quest: its objectives, description and usable
 -- item, while it is still in the log. Once it is abandoned
--- (C_QuestLog.AbandonQuest), the bag items that belong to it are listed:
+-- (C_QuestLog.AbandonQuest), ONLY the bag items that belong to it are listed
+-- (no item found = no window):
 --   * items the game ties to the quest (GetContainerItemQuestInfo questID),
 --   * its usable item (GetQuestLogSpecialItemInfo),
---   * quest items whose name is in one of its objectives ("Wolf Pelt: 3/8").
--- And, apart, quest items no quest in your log uses any more (checked again
--- in the log, quest starters left out). Deleting is always your click, twice
--- (Delete -> Sure?), one item at a time. Option db.abandonItems (on).
+--   * quest items whose name is in its objectives ("Wolf Pelt: 3/8") or
+--     description (GetQuestLogQuestText).
+-- Items another quest of the log still names are never listed.
+-- Apart, a button on the game's bags ("Clean useless quest items") lists the
+-- quest items no quest in your log uses (quest starters left out).
+-- Deleting is always your click, twice (Delete -> Sure?), one stack at a time.
+-- Options db.abandonItems, db.bagButton (on).
 local _, ns = ...
 local L = ns.L
 local Q = {}
@@ -24,8 +28,9 @@ local shown                    -- { title, mine = {...}, orphan = {...} }
 
 local function Call(f, ...)
     if type(f) ~= "function" then return nil end
-    local ok, a, b, c, d = pcall(f, ...)
-    if ok then return a, b, c, d end
+    local function pack(...) return { n = select("#", ...), ... } end
+    local r = pack(pcall(f, ...))          -- every result (the item class is the 6th)
+    if r[1] then return (unpack or table.unpack)(r, 2, r.n) end
 end
 
 local function On()
@@ -62,10 +67,24 @@ local function ObjectiveTexts(id)
     return out
 end
 
+-- the quest's description and objectives text (the game gives them for the
+-- selected quest: it is selected for a moment, then the old one is selected again)
+local function QuestText(id, out)
+    local get, sel = C_QuestLog.GetSelectedQuest, C_QuestLog.SetSelectedQuest
+    if not (sel and GetQuestLogQuestText) then return out end
+    local old = Call(get)
+    if old ~= id then Call(sel, id) end
+    local desc, obj = Call(GetQuestLogQuestText)
+    if old and old ~= id then Call(sel, old) end
+    if type(desc) == "string" and desc ~= "" then out[#out + 1] = desc end
+    if type(obj) == "string" and obj ~= "" then out[#out + 1] = obj end
+    return out
+end
+
 local function Snapshot(id)
     if not id or id == 0 then return nil end
     return { id = id, title = Call(C_QuestLog.GetTitleForQuestID, id) or Call(C_QuestLog.GetTitleForLogIndex, LogIndex(id)),
-        texts = ObjectiveTexts(id), special = SpecialItem(id) }
+        texts = QuestText(id, ObjectiveTexts(id)), special = SpecialItem(id) }
 end
 
 local function Mentions(texts, name)
@@ -85,7 +104,7 @@ local function LogUse(skip)
             ids[info.questID] = true
             local s = SpecialItem(info.questID)
             if s then special[s] = true end
-            for _, t in ipairs(ObjectiveTexts(info.questID)) do texts[#texts + 1] = t end
+            for _, t in ipairs(QuestText(info.questID, ObjectiveTexts(info.questID))) do texts[#texts + 1] = t end
         end
     end
     return ids, special, texts
@@ -302,8 +321,9 @@ end
 
 function Draw()
     if not (frame and shown) then return end
-    frame.title:SetText(L.QI_TITLE)
-    frame.quest:SetText(L.QI_ABANDONED:format(shown.title or "?"))
+    local clean = shown.mode == "clean"
+    frame.title:SetText(clean and L.QI_CLEAN_TITLE or L.QI_TITLE)
+    frame.quest:SetText(clean and L.QI_CLEAN_INFO or L.QI_ABANDONED:format(shown.title or "?"))
     frame.note:SetText(L.QI_NOTE)
     local i, y = 0, 0
     local function Head(text)
@@ -327,29 +347,83 @@ function Draw()
         row:EnableMouse(true)
         Place(row, y, ROW); y = y - ROW
     end
-    local first = i
-    if #shown.mine > 0 then Head(L.QI_SEC_QUEST); for _, e in ipairs(shown.mine) do Item(e) end end
-    if i == first + 1 then i = first; y = 0 end           -- the header alone: all deleted
-    local mid, midY = i, y
-    if #shown.orphan > 0 then Head(L.QI_SEC_ORPHAN); for _, e in ipairs(shown.orphan) do Item(e) end end
-    if i == mid + 1 then i = mid; y = midY end
-    if i == 0 then
-        Head(L.QI_NONE)
-    end
+    -- abandoned: that quest's items; clean: quest items no quest in the log uses
+    for _, e in ipairs(clean and shown.orphan or shown.mine) do Item(e) end
+    if i == 0 then Head(clean and L.QI_CLEAN_NONE or L.QI_NONE) end
     for j = i + 1, #rows do rows[j]:Hide(); rows[j].e = nil end
     content:SetHeight(math.max(-y, 1))
 end
 
-function Q:Show(p)
+-- mode "abandon" (p = the abandoned quest: only its items; nothing found =
+-- no window) or "clean" (the bag button: quest items no quest in the log uses)
+function Q:Show(p, mode)
     local mine, orphan = Q:Find(p)
-    if #mine + #orphan == 0 then return false end
+    if mode ~= "clean" and #mine == 0 then return false end
     if not frame then Build() end
-    shown = { title = p and p.title, mine = mine, orphan = orphan }
+    shown = { mode = mode or "abandon", title = p and p.title, mine = mine, orphan = orphan }
     Draw()
     frame:Show()
     frame:Raise()
     return true
 end
+
+function Q:Clean()
+    if InCombatLockdown and InCombatLockdown() then return end
+    if frame and frame:IsShown() and shown and shown.mode == "clean" then frame:Hide(); return end
+    Q:Show(nil, "clean")
+end
+
+-- a button on the game's bags: "Clean useless quest items" (option bagButton, on)
+local bagBtn
+local function BagButton()
+    if bagBtn then return end
+    bagBtn = CreateFrame("Button", "ReadyQuestsCleanQuestItems", UIParent)
+    bagBtn:SetSize(22, 22)
+    bagBtn:SetFrameStrata("HIGH")
+    bagBtn:SetNormalTexture("Interface\\GossipFrame\\AvailableQuestIcon")
+    bagBtn:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight", "ADD")
+    bagBtn:SetScript("OnClick", function() Q:Clean() end)
+    bagBtn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+        GameTooltip:SetText(L.QI_CLEAN_TITLE, 1, 0.82, 0)
+        GameTooltip:AddLine(L.QI_CLEAN_TIP, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    bagBtn:SetScript("OnLeave", GameTooltip_Hide)
+    bagBtn:Hide()
+end
+
+-- follows the first open bag window (combined backpack or the backpack)
+local function SyncBagButton()
+    local db = _G.ReadyQuestsDB
+    if db and db.bagButton == false then if bagBtn then bagBtn:Hide() end; return end
+    local host
+    for _, n in ipairs({ "ContainerFrameCombinedBags", "ContainerFrame1" }) do
+        local f = _G[n]
+        if f and f.IsShown and f:IsShown() then host = f; break end
+    end
+    if not host then if bagBtn then bagBtn:Hide() end; return end
+    BagButton()
+    bagBtn:ClearAllPoints()
+    bagBtn:SetPoint("BOTTOMRIGHT", host, "TOPRIGHT", -4, 2)
+    bagBtn:Show()
+end
+Q.SyncBagButton = SyncBagButton
+
+local hookedBags = {}
+local function HookBags()
+    for _, n in ipairs({ "ContainerFrameCombinedBags", "ContainerFrame1" }) do
+        local f = _G[n]
+        if f and f.HookScript and not hookedBags[n] then
+            hookedBags[n] = true
+            f:HookScript("OnShow", SyncBagButton)
+            f:HookScript("OnHide", SyncBagButton)
+        end
+    end
+end
+local bagEv = CreateFrame("Frame")
+pcall(bagEv.RegisterEvent, bagEv, "PLAYER_LOGIN")
+bagEv:SetScript("OnEvent", function() HookBags(); SyncBagButton() end)
 
 -- the game asks to abandon: note the quest while it is still in the log
 local function OnSetAbandon()
@@ -365,7 +439,7 @@ local function OnAbandon()
     if not (p and On()) then return end
     C_Timer.After(0.5, function()
         if InCombatLockdown and InCombatLockdown() then return end
-        Q:Show(p)
+        Q:Show(p, "abandon")
     end)
 end
 
