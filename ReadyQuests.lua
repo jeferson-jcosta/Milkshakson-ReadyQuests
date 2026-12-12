@@ -2645,6 +2645,8 @@ RunSlash = function(msg)
             local u = ns:UndiscoveredTaxi(z)
             print(("    -> icon: %s"):format(u and (#u .. " undiscovered") or "none"))
         end
+    elseif msg == "debug items" then
+        if ns.QuestItems then ns.QuestItems:Debug() end   -- quest items in the bags (QuestItems.lua)
     elseif msg == "debug where" then
         -- where each quest is, per API: the game's map for it (with / without the
         -- route), its POI, the route's next step, and what ReadyQuests decided

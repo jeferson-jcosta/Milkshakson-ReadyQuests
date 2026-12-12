@@ -1,8 +1,9 @@
 # Changelog - Milkshakson - Ready Quests
 
 ## Unreleased
-- **Abandoning a quest lists its items:** after you abandon a quest (from Ready Quests or the game's quest log), a window shows only the items of that quest still in your bags (items the game ties to it, its usable item, items named in its objectives or description), each with a Delete button: two clicks, one stack per click. Items another quest still names and items that start a quest are never listed; no item, no window. Option "On abandoning a quest, list its items to delete" (on).
-- **Clean useless quest items:** a quest icon above your open backpack lists the quest items no quest in your log uses, each with Delete. Option "\"Clean useless quest items\" button on the bags" (on).
+- **Abandoning a quest lists its items:** after you abandon a quest (from Ready Quests or the game's quest log), a window shows only the items of that quest still in your bags (items the game ties to it, its usable item, items named in its objectives or description; also when the quest log uses the old abandon API, or when only the game's "quest removed" tells it), each with a Delete button: two clicks, one stack per click. Items another quest still names and items that start a quest are never listed; no item, no window. Option "On abandoning a quest, list its items to delete" (on).
+- **Quest items diagnostics:** Options > Diagnostics > "Quest items" (`/rq debug items`) lists what the game says about each quest item in your bags.
+- **Clean useless quest items:** a quest icon above your open backpack lists the quest items no quest in your log uses, each with Delete. An item is kept off this list when any quest text names it, even by one word of its name ("Khan"). Option "\"Clean useless quest items\" button on the bags" (on).
 
 ## 2.17.4
 - **Fixed: a quest in progress shown as a quest of the place where it is turned in** (Gosmologia under Ironforge). When the game marks no map spot for a quest in progress, its map for the quest and its log header can be the turn-in's, not where you do it: such a quest is now under "Unknown location", without a distance, and its tooltip says the game does not mark where to do it.

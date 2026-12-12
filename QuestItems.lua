@@ -87,9 +87,26 @@ local function Snapshot(id)
         texts = QuestText(id, ObjectiveTexts(id)), special = SpecialItem(id) }
 end
 
+-- Does a quest text name this item? The whole name, or one of its own words
+-- (4+ letters: "Gema do Primeiro Khan" is named by "...as gemas dos Khans").
+-- Loose on purpose: a quest that may use an item keeps it off the delete lists.
+local STOP = { para = true, with = true, from = true, that = true, this = true, your = true, sua = true,
+    seu = true, como = true }
+local function Words(name)
+    local out = {}
+    for w in name:lower():gmatch("[^%s%p]+") do
+        if #w >= 4 and not STOP[w] then out[#out + 1] = w end
+    end
+    return out
+end
 local function Mentions(texts, name)
     if not name or name == "" then return false end
-    for _, t in ipairs(texts) do if t:find(name, 1, true) then return true end end
+    local words = Words(name)
+    for _, t in ipairs(texts) do
+        if t:find(name, 1, true) then return true end
+        local low = t:lower()
+        for _, w in ipairs(words) do if low:find(w, 1, true) then return true end end
+    end
     return false
 end
 
@@ -122,8 +139,11 @@ local function Bags()
         for slot = 1, tonumber(Call(C.GetContainerNumSlots, bag)) or 0 do
             local info = Call(C.GetContainerItemInfo, bag, slot)
             if type(info) == "table" and info.itemID then
+                -- the name from the bag's own link (always there; the item cache may not be)
+                local link = type(info.hyperlink) == "string" and info.hyperlink:match("%[(.-)%]") or nil
                 out[#out + 1] = { bag = bag, slot = slot, id = info.itemID, count = info.stackCount or 1,
                     quality = info.quality, icon = info.iconFileID, locked = info.isLocked,
+                    name = (link ~= "" and link) or info.itemName,
                     quest = Call(C.GetContainerItemQuestInfo, bag, slot) or {} }
             end
         end
@@ -139,7 +159,7 @@ function Q:Find(p)
         if not seen[s.id] then
             local qi = s.quest
             local isQuest = qi.isQuestItem or ItemClass(s.id) == QUEST_CLASS
-            local name = ItemName(s.id)
+            local name = s.name or ItemName(s.id)
             local e = { id = s.id, name = name, icon = s.icon, quality = s.quality }
             local ofIt = p and ((qi.questID and qi.questID == p.id) or s.id == p.special
                 or (isQuest and Mentions(p.texts or {}, name)))
@@ -425,11 +445,39 @@ local bagEv = CreateFrame("Frame")
 pcall(bagEv.RegisterEvent, bagEv, "PLAYER_LOGIN")
 bagEv:SetScript("OnEvent", function() HookBags(); SyncBagButton() end)
 
+-- The quest the game is about to abandon: C_QuestLog (modern) or the old
+-- global API (GetAbandonQuestName / the quest log selection).
+local function AbandonID()
+    local id = Call(C_QuestLog.GetAbandonQuest)
+    if id and id ~= 0 then return id end
+    id = Call(C_QuestLog.GetSelectedQuest)
+    if id and id ~= 0 then return id end
+    local idx = Call(GetQuestLogSelection)
+    local info = idx and Call(C_QuestLog.GetInfo, idx)
+    return type(info) == "table" and info.questID or nil
+end
+
+-- Light copy of every quest in the log (title, objectives, usable item), kept
+-- up to date, so an abandon seen only by its event (QUEST_REMOVED without a
+-- turn-in) still knows what the quest was.
+local cache, turnedIn, handled = {}, {}, {}
+
 -- the game asks to abandon: note the quest while it is still in the log
 local function OnSetAbandon()
     if not On() then return end
-    local id = Call(C_QuestLog.GetAbandonQuest) or Call(C_QuestLog.GetSelectedQuest)
-    pending = Snapshot(id)
+    pending = Snapshot(AbandonID())
+end
+
+local function ShowLater(p)
+    if not p or handled[p.id] then return end
+    handled[p.id] = true
+    C_Timer.After(5, function() handled[p.id] = nil end)    -- (hook and event both see one abandon)
+    C_Timer.After(0.5, function()
+        if InCombatLockdown and InCombatLockdown() then return end
+        local found = Q:Show(p, "abandon")
+        local db = _G.ReadyQuestsDB
+        if db then db.qiLast = { id = p.id, title = p.title, texts = p.texts, special = p.special, shown = found } end
+    end)
 end
 
 -- abandoned: list its items (after the bags and the log settle)
@@ -437,14 +485,86 @@ local function OnAbandon()
     local p = pending
     pending = nil
     if not (p and On()) then return end
-    C_Timer.After(0.5, function()
-        if InCombatLockdown and InCombatLockdown() then return end
-        Q:Show(p, "abandon")
-    end)
+    ShowLater(p)
 end
 
-if hooksecurefunc and C_QuestLog then
-    if C_QuestLog.SetAbandonQuest then hooksecurefunc(C_QuestLog, "SetAbandonQuest", OnSetAbandon) end
-    if C_QuestLog.AbandonQuest then hooksecurefunc(C_QuestLog, "AbandonQuest", OnAbandon) end
+if hooksecurefunc then
+    if C_QuestLog then
+        if C_QuestLog.SetAbandonQuest then hooksecurefunc(C_QuestLog, "SetAbandonQuest", OnSetAbandon) end
+        if C_QuestLog.AbandonQuest then hooksecurefunc(C_QuestLog, "AbandonQuest", OnAbandon) end
+    end
+    -- the old global API (a quest log that still uses it)
+    if type(_G.SetAbandonQuest) == "function" then hooksecurefunc("SetAbandonQuest", OnSetAbandon) end
+    if type(_G.AbandonQuest) == "function" then hooksecurefunc("AbandonQuest", OnAbandon) end
 end
 Q.OnSetAbandon, Q.OnAbandon = OnSetAbandon, OnAbandon
+
+local function Cache()
+    local n = Call(C_QuestLog.GetNumQuestLogEntries) or 0
+    local seen = {}
+    for i = 1, n do
+        local info = Call(C_QuestLog.GetInfo, i)
+        if type(info) == "table" and not info.isHeader and info.questID then
+            seen[info.questID] = true
+            cache[info.questID] = { id = info.questID, title = info.title, texts = ObjectiveTexts(info.questID),
+                special = SpecialItem(info.questID) }
+        end
+    end
+    for id in pairs(cache) do if not seen[id] then cache[id] = nil end end
+end
+
+local qev, cacheDue = CreateFrame("Frame"), false
+for _, e in ipairs({ "PLAYER_LOGIN", "QUEST_ACCEPTED", "QUEST_LOG_UPDATE", "QUEST_TURNED_IN", "QUEST_REMOVED" }) do
+    pcall(qev.RegisterEvent, qev, e)
+end
+qev:SetScript("OnEvent", function(_, event, a)
+    if event == "QUEST_TURNED_IN" then
+        if a then turnedIn[a] = true end
+    elseif event == "QUEST_REMOVED" then
+        -- removed without a turn-in = abandoned (or failed): its items, if the hook missed it
+        local p = a and cache[a]
+        if p and On() and not handled[a] then
+            C_Timer.After(0.3, function()
+                if turnedIn[a] or handled[a] then return end
+                ShowLater(p)
+            end)
+        end
+        return
+    end
+    if not cacheDue then
+        cacheDue = true
+        C_Timer.After(1, function() cacheDue = false; Cache() end)  -- coalesced
+    end
+end)
+Q.Cache = Cache
+
+-- /rq debug items: what the game says about each quest item in the bags,
+-- the quests of the log, and the last abandon (also in ReadyQuestsDB.lastDebug)
+function Q:Debug()
+    local ids, special, texts = LogUse()
+    print(("log: %d quests, %d texts, %d usable items"):format((function() local n = 0 for _ in pairs(ids) do n = n + 1 end return n end)(), #texts, (function() local n = 0 for _ in pairs(special) do n = n + 1 end return n end)()))
+    local mine, orphan = Q:Find(nil)
+    local isOrphan = {}
+    for _, e in ipairs(orphan) do isOrphan[e.id] = true end
+    for _, s in ipairs(Bags()) do
+        local qi = s.quest
+        local cls = ItemClass(s.id)
+        if qi.isQuestItem or qi.questID or cls == QUEST_CLASS then
+            local name = s.name or ItemName(s.id) or "?"
+            local by
+            for _, t in ipairs(texts) do
+                if Mentions({ t }, name) then by = t:sub(1, 50); break end
+            end
+            print(("#%d %s | class=%s questItem=%s questID=%s active=%s | special=%s | text=%s | clean=%s"):format(
+                s.id, name, tostring(cls), tostring(qi.isQuestItem), tostring(qi.questID), tostring(qi.isActive),
+                tostring(special[s.id] or false), tostring(by), tostring(isOrphan[s.id] or false)))
+        end
+    end
+    local last = _G.ReadyQuestsDB and _G.ReadyQuestsDB.qiLast
+    if last then
+        print(("last abandon: #%s %s special=%s shown=%s"):format(tostring(last.id), tostring(last.title), tostring(last.special), tostring(last.shown)))
+        for _, t in ipairs(last.texts or {}) do print("   " .. t:sub(1, 120)) end
+    else
+        print("last abandon: none seen")
+    end
+end
