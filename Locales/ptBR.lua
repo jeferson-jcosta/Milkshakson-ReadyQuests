@@ -252,3 +252,17 @@ L.QC_ZONE = "%s: %d de %d quests feitas (contagem do Quest Completist, com os fi
 L.QC_CLICK = "Clique: abre o Quest Completist nesta zona."
 L.CFG_COMPLETIST = "Quest Completist (se instalado): botão para abri-lo e feitas / total de cada zona"
 L.CFG_COMPLETIST_TIP = "Opcional: só com o addon Quest Completist. A contagem é a dele (banco de quests e filtros dele)."
+
+-- Abandonar missão: seus itens (QuestItems.lua)
+L.CFG_ABANDON_ITEMS     = "Ao abandonar uma missão, listar os itens dela para deletar"
+L.CFG_ABANDON_ITEMS_TIP = "Depois que você abandona uma missão, uma janela lista os itens dela que ainda estão nas bolsas, cada um com um botão Deletar (dois cliques). Nada é deletado sem o seu clique."
+L.QI_TITLE      = "Itens da missão"
+L.QI_ABANDONED  = "Abandonada: %s"
+L.QI_SEC_QUEST  = "Itens desta missão"
+L.QI_SEC_ORPHAN = "Itens de missão que nenhuma missão do registro usa"
+L.QI_NONE       = "Nenhum item de missão nas bolsas."
+L.QI_DELETE     = "Deletar"
+L.QI_SURE       = "Certeza?"
+L.QI_NOTE       = "Deletar: clique duas vezes. Uma pilha por clique."
+L.QI_CURSOR     = "Solte antes o que está no cursor."
+L.QI_RARE       = "Item raro ou melhor: delete pela bolsa (o jogo pede confirmação)."

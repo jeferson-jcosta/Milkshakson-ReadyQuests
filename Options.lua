@@ -30,6 +30,7 @@ function ns:BuildOptions(db)
     UI:Check(p, L.CFG_SHOW_DIST, L.CFG_SHOW_DIST_TIP, function() return db.showDistance end, function(v) db.showDistance = v; R() end)
     UI:Check(p, L.CFG_COMPLETIST, L.CFG_COMPLETIST_TIP, function() return db.completist end, function(v) db.completist = v; R() end)
     UI:Check(p, L.CFG_SHOW_TAXI, L.CFG_SHOW_TAXI_TIP, function() return db.showTaxi end, function(v) db.showTaxi = v; R() end)
+    UI:Check(p, L.CFG_ABANDON_ITEMS, L.CFG_ABANDON_ITEMS_TIP, function() return db.abandonItems ~= false end, function(v) db.abandonItems = v end)
     UI:Note(p, L.CFG_UPGRADE)
     UI:Radio(p, {
         { "auto", L.CFG_UP_AUTO }, { "pawn", "Pawn" }, { "gearquest", "GearQuest" }, { "ilvl", L.CFG_UP_ILVL },

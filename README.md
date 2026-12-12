@@ -20,6 +20,7 @@
 - Tags for turn-ins inside a **dungeon** or **cave**, group quests and **quest chains** (`Chain 2/4`).
 - Click a quest to travel there (Shortest Path Forever, TomTom or the game's tracking); **Route** goes through every turn-in, nearest first.
 - **Quest partners** (beta): players on the same quest near you, with Invite / Whisper.
+- **Abandon a quest, clean the bags:** a list of that quest's items still in your bags, each with Delete (two clicks).
 
 ## 🎨 Your way
 - Replaces the game's, Questie's, QuestMaster's and EllesmereUI's trackers (one option each).
@@ -68,6 +69,7 @@ CurseForge app, or download the zip from [Releases](../../releases) and extract 
 - Marcas para entregas em **masmorra** ou **caverna**, quests de grupo e **cadeias** (`Chain 2/4`).
 - Clique numa quest para ir até ela (Shortest Path Forever, TomTom ou o rastreio do jogo); **Rota** passa por todas as entregas, a mais perto primeiro.
 - **Parceiros de quest** (beta): jogadores na mesma quest perto de você, com Convidar / Sussurrar.
+- **Abandonou uma quest, limpe as bolsas:** lista os itens dela que ainda estão nas bolsas, cada um com Deletar (dois cliques).
 
 ### 🎨 Do seu jeito
 - Substitui o tracker do jogo, do Questie, do QuestMaster e do EllesmereUI (uma opção para cada).

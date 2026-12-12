@@ -252,3 +252,17 @@ L.QC_ZONE = "%s: %d of %d quests done (Quest Completist's count, with its filter
 L.QC_CLICK = "Click: open Quest Completist on this zone."
 L.CFG_COMPLETIST = "Quest Completist (if installed): button to open it, and each zone's done / total"
 L.CFG_COMPLETIST_TIP = "Optional: only with the Quest Completist addon. The count is Completist's own (its quest database and filters)."
+
+-- Abandon a quest: its items (QuestItems.lua)
+L.CFG_ABANDON_ITEMS     = "On abandoning a quest, list its items to delete"
+L.CFG_ABANDON_ITEMS_TIP = "After you abandon a quest, a window lists the items of that quest still in your bags, each with a Delete button (two clicks). Nothing is deleted without your click."
+L.QI_TITLE      = "Quest items"
+L.QI_ABANDONED  = "Abandoned: %s"
+L.QI_SEC_QUEST  = "Items of this quest"
+L.QI_SEC_ORPHAN = "Quest items no quest in your log uses"
+L.QI_NONE       = "No quest item left in your bags."
+L.QI_DELETE     = "Delete"
+L.QI_SURE       = "Sure?"
+L.QI_NOTE       = "Delete: click twice. One stack per click."
+L.QI_CURSOR     = "Put down what is on your cursor first."
+L.QI_RARE       = "Rare item or better: delete it from your bag (the game asks you to confirm)."
