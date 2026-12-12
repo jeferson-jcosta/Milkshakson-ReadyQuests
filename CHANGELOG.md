@@ -1,6 +1,6 @@
 # Changelog - Milkshakson - Ready Quests
 
-## Unreleased
+## 2.17.4
 - **Fixed: a quest in progress shown as a quest of the place where it is turned in** (Gosmologia under Ironforge). When the game marks no map spot for a quest in progress, its map for the quest and its log header can be the turn-in's, not where you do it: such a quest is now under "Unknown location", without a distance, and its tooltip says the game does not mark where to do it.
 
 ## 2.17.3

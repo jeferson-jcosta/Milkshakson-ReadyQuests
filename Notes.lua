@@ -4,6 +4,13 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "2.17.4",
+      en = {
+        "**Quests in progress shown as quests of the place where they are turned in** (Gosmologia under Ironforge): when the game marks no map spot for a quest in progress, it now goes under \"Unknown location\", without a distance, and its tooltip says the game does not mark where to do it.",
+      },
+      pt = {
+        "Correção: **quests em andamento mostradas como se fossem do lugar de entrega** (Gosmologia em Altaforja): quando o jogo não marca no mapa onde fazer, a quest vai para \"Local desconhecido\", sem distância, e o tooltip diz que o jogo não marca o local.",
+      } },
     { v = "2.17.3",
       en = {
         "**\"Action only available to the Blizzard UI\" warning:** fixed. The game’s quest tracker is just made invisible while the window is open (it stays invisible even when the game fades it back in), so the game no longer blocks its own actions because of the addon.",
