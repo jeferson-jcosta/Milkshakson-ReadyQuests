@@ -7,10 +7,16 @@ function ns:BuildOptions(db)
     if not UI then return end
     local function R() if ns.Refresh then ns.Refresh() end end
 
-    local p = UI:NewPanel("Ready Quests", L.CFG_DESC)
-    if UI.FairPlay then UI:FairPlay(p, ns.localeCode) end -- fair play notice (all Milkshakson addons)
+    local root = UI:NewPanel("Ready Quests", L.CFG_DESC)
+    if UI.FairPlay then UI:FairPlay(root, ns.localeCode) end -- fair play notice (all Milkshakson addons)
+    -- settings grouped in tabs (lib v16; older lib: one long page with sections)
+    local function Tab(name, section)
+        if UI.Tab then return UI:Tab(root, name) end
+        UI:Section(root, section or name)
+        return root
+    end
 
-    UI:Section(p, L.CFG_WINDOW)
+    local p = Tab(L.CFG_WINDOW)
     UI:Check(p, L.CFG_SHOWN, nil, function() return db.shown end, function(v) db.shown = v; R() end)
     UI:Check(p, L.CFG_AUTOHIDE, L.CFG_AUTOHIDE_TIP, function() return db.autoHide end, function(v) db.autoHide = v; R() end)
     UI:Check(p, L.CFG_LOCKED, L.CFG_LOCKED_TIP, function() return db.locked end, function(v) db.locked = v; R() end)
@@ -22,7 +28,7 @@ function ns:BuildOptions(db)
         { L.CFG_RESET, function() SlashCmdList.READYQUESTS("reset") end },
     })
 
-    UI:Section(p, L.CFG_LIST)
+    p = Tab(L.CFG_LIST)
     UI:Check(p, L.CFG_SHOW_REWARDS, nil, function() return db.showRewards end, function(v) db.showRewards = v; R() end)
     UI:Check(p, L.CFG_SHOW_PLACE, L.CFG_SHOW_PLACE_TIP, function() return db.showPlace end, function(v) db.showPlace = v; R() end)
     UI:Check(p, L.CFG_SHOW_CHAIN, L.CFG_SHOW_CHAIN_TIP, function() return db.showChain end, function(v) db.showChain = v; R() end)
@@ -42,7 +48,7 @@ function ns:BuildOptions(db)
     UI:Slider(p, L.CFG_GOLD_MIN, 0, 1000, 10, "%d", function() return db.goldMin or 0 end,
         function(v) db.goldMin = v; ns:InvalidateRewards(); R() end, L.CFG_GOLD_MIN_TIP)
 
-    UI:Section(p, L.CFG_TRACKER)
+    p = Tab(L.CFG_TRACKER)
     UI:Check(p, L.CFG_SHOW_OBJ, nil, function() return db.showObjectives end, function(v) db.showObjectives = v; R() end)
     UI:Check(p, L.CFG_AUTOSWITCH, nil, function() return db.autoSwitch end, function(v) db.autoSwitch = v; R() end)
     UI:Check(p, L.CFG_HIDE_QUESTIE, L.CFG_HIDE_TIP, function() return db.hideQuestie end, function(v) db.hideQuestie = v; R() end)
@@ -51,7 +57,8 @@ function ns:BuildOptions(db)
     UI:Check(p, L.CFG_HIDE_EUI, L.CFG_HIDE_TIP, function() return db.hideEllesmere end, function(v) db.hideEllesmere = v; R() end)
     UI:Check(p, L.CFG_AVOID_FDJ, L.CFG_AVOID_FDJ_TIP, function() return db.avoidFDJ end, function(v) db.avoidFDJ = v; R() end)
 
-    UI:Section(p, L.CFG_PARTNERS)
+    p = Tab(L.TAB_EXTRAS, L.CFG_PARTNERS)
+    if UI.Tab then UI:Section(p, L.CFG_PARTNERS) end
     UI:Check(p, L.CFG_PARTNERS_ON, L.CFG_PARTNERS_TIP, function() return db.partners end,
         function(v) db.partners = v; if ns.PartnersToggled then ns:PartnersToggled() end end)
     UI:Check(p, L.CFG_PARTNERS_WHISPER, L.CFG_PARTNERS_WHISPER_TIP, function() return db.partnersWhisper end,
@@ -68,7 +75,7 @@ function ns:BuildOptions(db)
         { L.CFG_ROUTE_HERE, function() SlashCmdList.READYQUESTS("route here") end, L.ROUTE_TIP_RIGHT },
     })
 
-    UI:Section(p, L.CFG_DIAG)
+    p = Tab(L.CFG_DIAG)
     UI:Note(p, L.CFG_DIAG_NOTE)
     UI:Buttons(p, {
         { L.CFG_DBG_GENERAL, function() SlashCmdList.READYQUESTS("debug") end, L.CFG_DBG_TIP },
@@ -83,9 +90,9 @@ function ns:BuildOptions(db)
         { L.CFG_HELP_CHAT, function() SlashCmdList.READYQUESTS("help") end },
     })
 
+    p = Tab(L.TAB_GENERAL, L.CFG_LOOK)
     UI:Buttons(p, { { L.ABOUT, function() if ns.ShowAbout then ns:ShowAbout() end end }, { L.WHATS_NEW, function() if ns.ShowWhatsNew then ns:ShowWhatsNew(true) end end } })
-
-    UI:Section(p, L.CFG_LOOK)
+    if UI.Tab then UI:Section(p, L.CFG_LOOK) end
     UI:Note(p, L.CFG_THEME)
     UI:Radio(p, { { "auto", L.CFG_THEME_AUTO }, { "alliance", L.CFG_THEME_ALLIANCE }, { "horde", L.CFG_THEME_HORDE } },
         function() return db.theme or "auto" end, function(v) db.theme = v; ns.Theme:Apply() end)
@@ -95,7 +102,7 @@ function ns:BuildOptions(db)
 
     UI:Support(p)
 
-    ns.optionsCategory = UI:Register(p, "Ready Quests")
+    ns.optionsCategory = UI:Register(root, "Ready Quests")
 end
 
 function ns:OpenOptions()
