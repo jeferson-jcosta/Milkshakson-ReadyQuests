@@ -4,6 +4,17 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "2.18.0",
+      en = {
+        "**Abandoning a quest lists its items:** after you abandon a quest (from ReadyQuests or the game's quest log), a window shows the items of that quest still in your bags, each with a Delete button (two clicks, one stack per click). Items another quest still needs and items that start a quest are never listed.",
+        "**Clean useless quest items:** a quest icon above your open backpack lists the quest items no quest in your log uses, each with Delete. Any quest that names an item keeps it off the list.",
+        "**Quest items diagnostics:** Options > Diagnostics > \"Quest items\" (`/rq debug items`).",
+      },
+      pt = {
+        "**Abandonar uma quest lista os itens dela:** depois de abandonar (pelo ReadyQuests ou pelo registro do jogo), uma janela mostra os itens daquela quest que ainda estão nas bolsas, cada um com Deletar (dois cliques, uma pilha por clique). Itens que outra quest ainda usa e itens que iniciam quest nunca aparecem.",
+        "**Limpar itens de missão inúteis:** um ícone de missão acima da mochila aberta lista os itens de missão que nenhuma quest do registro usa, cada um com Deletar. Qualquer quest que cite um item tira ele da lista.",
+        "**Diagnóstico de itens de missão:** Opções > Diagnóstico > \"Itens de missão\" (`/rq debug items`).",
+      } },
     { v = "2.17.4",
       en = {
         "**Quests in progress shown as quests of the place where they are turned in** (Gosmologia under Ironforge): when the game marks no map spot for a quest in progress, it now goes under \"Unknown location\", without a distance, and its tooltip says the game does not mark where to do it.",

@@ -1,6 +1,6 @@
 # Changelog - Milkshakson - Ready Quests
 
-## Unreleased
+## 2.18.0
 - **Abandoning a quest lists its items:** after you abandon a quest (from Ready Quests or the game's quest log), a window shows only the items of that quest still in your bags (items the game ties to it, its usable item, items named in its objectives or description; also when the quest log uses the old abandon API, or when only the game's "quest removed" tells it), each with a Delete button: two clicks, one stack per click. Items another quest still names and items that start a quest are never listed; no item, no window. Option "On abandoning a quest, list its items to delete" (on).
 - **Quest items diagnostics:** Options > Diagnostics > "Quest items" (`/rq debug items`) lists what the game says about each quest item in your bags.
 - **Clean useless quest items:** a quest icon above your open backpack lists the quest items no quest in your log uses, each with Delete. An item is kept off this list when any quest text names it, even by one word of its name ("Khan"). Option "\"Clean useless quest items\" button on the bags" (on).
