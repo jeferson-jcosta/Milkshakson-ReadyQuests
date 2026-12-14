@@ -519,13 +519,8 @@ local function CollectQuests()
                 q.qtype, q.qtypeName = ns:GetQuestType(id)
                 q.kind = header and kinds[header] or nil
                 q.side, q.sideText, q.turnSide, q.objInside, q.dungeon = ns:GetTurnInSide(q)
-                -- In progress: where to do it. The dungeon it is for (Dungeon Journal), else
-                -- the log header of a quest the game tags as a dungeon quest (Maraudon...).
-                if not q.ready then
-                    q.doIn = ns.DungeonName(q.dungeon) or ((q.qtype == "dungeon" or q.qtype == "raid") and not q.kind and header) or nil
-                    -- inside / outside the instance: only from Forever Dungeon Journal (the game does not say)
-                    if q.doIn then q.objPlace, q.objLines, q.fdj = ns:ObjectivePlace(id) end
-                end
+                -- In progress: where to do it -> ns:WhereToDo (game data only, else nothing)
+                q.doIn = ns:WhereToDo(q)
                 -- Ready, turned in outside the dungeon (Forever Dungeon Journal), but the
                 -- game points at the dungeon or gives no spot (Mythology of the Titans:
                 -- book from Scarlet Monastery, turn-in in Ironforge): group it by the
@@ -1430,14 +1425,11 @@ local function RewardTags(q, xpState)
         t[#t + 1] = "|cffff8040" .. L.TAG_INSIDE .. "|r"
     elseif db.showPlace and q.side == "outside" then
         t[#t + 1] = "|cff80c8ff" .. L.TAG_OUTSIDE .. "|r"
-    elseif db.showPlace and not q.ready and q.doIn then
-        local where = (q.objPlace == "inside" and L.TAG_DO_INSIDE) or (q.objPlace == "outside" and L.TAG_DO_OUTSIDE)
-            or (q.objPlace == "both" and L.TAG_DO_BOTH) or L.TAG_DO_IN
-        t[#t + 1] = "|cffff8040" .. where:format(q.doIn) .. "|r"
-    elseif db.showPlace and q.place == "dungeon" then
+    elseif db.showPlace and q.place == "dungeon" and not q.doIn then
         t[#t + 1] = "|cffff8040" .. L.TAG_DUNGEON .. "|r"
     end
-    if db.showPlace and q.place == "cave" and not q.side then t[#t + 1] = "|cffc8a060" .. L.TAG_CAVE .. "|r" end
+    -- (where to do it: its own line under the name, PlaceRow)
+    if db.showPlace and q.place == "cave" and not q.side and not q.doIn then t[#t + 1] = "|cffc8a060" .. L.TAG_CAVE .. "|r" end
     if db.showPlace and q.qtype then
         local name = q.qtypeName or (q.qtype == "raid" and L.QTYPE_RAID) or (q.qtype == "dungeon" and L.QTYPE_DUNGEON) or q.qtype
         t[#t + 1] = "|cffa335ee[" .. name .. "]|r"
@@ -1655,17 +1647,8 @@ local function Row_OnEnter(self)
     if wp and wp ~= "" then GameTooltip:AddLine(wp, 1, 0.82, 0, true) end
     if q.dist then GameTooltip:AddLine(L.DISTANCE:format(math.floor(q.dist + 0.5)), 0.8, 0.8, 0.8) end
     if q.eta then GameTooltip:AddLine(L.TRAVEL:format(FormatTime(q.eta)), 0.8, 0.8, 0.8) end
-    -- (no "objectives inside the dungeon" line: neither the game nor the Dungeon
-    -- Journal says where the objectives are; Solution to Doom's tablet is not placed)
-    if not q.ready and q.doIn then
-        -- where to do it: the Journal's own sentences (verbatim), or the missing dependency
-        if q.objLines and #q.objLines > 0 then
-            for _, l in ipairs(q.objLines) do GameTooltip:AddLine(ns.ItemName(l[3], l[1]) .. ": " .. ns.JournalText(l[2]), 1, 0.55, 0.25, true) end
-            GameTooltip:AddLine(L.SRC_FDJ, 0.6, 0.6, 0.6)
-        elseif not q.fdj then
-            GameTooltip:AddLine(L.NEED_FDJ, 0.6, 0.6, 0.6, true)
-        end
-    end
+    -- where to do it: only what the game says (ns:WhereToDo)
+    if q.doIn then GameTooltip:AddLine(L.TAG_DO_IN:format(q.doIn), 1, 0.55, 0.25) end
     if q.side or q.turnSide then
         local turn = q.turnSide or q.side
         if turn then
@@ -1895,6 +1878,12 @@ local function SetupObjectiveRow(row, o, y)
         row.text:SetText("|cffc8c8c8- " .. o.text .. "|r")
     end
     row:Show()
+end
+
+-- the line under a quest's name: where to do it (ns:WhereToDo, game data only)
+local function SetupPlaceRow(row, q, y)
+    SetupObjectiveRow(row, { text = "" }, y)
+    row.text:SetText("|cffff8040" .. L.TAG_DO_IN:format(q.doIn) .. "|r")
 end
 
 -- The game's own quest difficulty colour (red / orange / yellow / green /
@@ -2307,6 +2296,11 @@ function RefreshNow()
                 i = i + 1
                 SetupQuestRow(GetRow(i), q, y)
                 y = y - ROW_H
+                if db.showPlace and q.doIn then
+                    i = i + 1
+                    SetupPlaceRow(GetRow(i), q, y)
+                    y = y - OBJ_H
+                end
                 if db.showObjectives and q.objectives then
                     for _, o in ipairs(q.objectives) do
                         i = i + 1

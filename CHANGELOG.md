@@ -2,6 +2,7 @@
 
 ## Unreleased
 - **Options in tabs:** the settings page is grouped in tabs (one subject per tab) instead of one long page; the open tab is kept when you change the language (shared MilkshaksonUI v16).
+- **Where to do a quest: only when the game says it, on its own line.** A quest in progress shows "In <place>" on a line under its name, only when the game itself places it in a dungeon or cave (the quest's map pin or the game's map for the quest). Dungeon Journal data and the quest log header no longer decide it (before, a quest filed under Un'Goro Crater said "In Sunken Temple"). The Journal's "inside / before the portal" tags were removed for the same reason.
 
 ## 2.18.0
 - **Abandoning a quest lists its items:** after you abandon a quest (from Ready Quests or the game's quest log), a window shows only the items of that quest still in your bags (items the game ties to it, its usable item, items named in its objectives or description; also when the quest log uses the old abandon API, or when only the game's "quest removed" tells it), each with a Delete button: two clicks, one stack per click. Items another quest still names and items that start a quest are never listed; no item, no window. Option "On abandoning a quest, list its items to delete" (on).
