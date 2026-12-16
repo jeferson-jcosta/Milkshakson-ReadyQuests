@@ -4,6 +4,19 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "2.19.0",
+      en = {
+        "**Use button for the item a quest names:** a quest in progress without the game's own quest item button gets one on its row when an item in your bags with a \"Use:\" effect belongs to it or is named in its text (e.g. \"Meet at the Grave\" and the Videre Elixir). It is a normal button: your click uses the item, with count and cooldown.",
+        "**Where to do a quest, on its own line:** \"In <place>\" under the quest name, only when the game itself places the quest in a dungeon or cave.",
+        "**Options in tabs:** the settings page is grouped by subject instead of one long page.",
+        "A quest filed under Un'Goro Crater no longer says \"In Sunken Temple\": only the game decides where a quest is done.",
+      },
+      pt = {
+        "**Botão de usar o item que a quest cita:** uma quest em andamento sem o botão de item do próprio jogo ganha um na linha dela quando um item das bolsas com efeito \"Usar:\" é dela ou aparece no texto dela (ex.: \"Encontro na Sepultura\" e o Elixir Videre). É um botão normal: seu clique usa o item, com quantidade e recarga.",
+        "**Onde fazer a quest, numa linha própria:** \"Em <lugar>\" embaixo do nome, só quando o próprio jogo coloca a quest numa masmorra ou caverna.",
+        "**Opções em abas:** a página de configurações fica agrupada por assunto, em vez de uma página longa.",
+        "Correção: uma quest da Cratera Un'Goro não diz mais \"Em Templo Submerso\": só o jogo decide onde a quest é feita.",
+      } },
     { v = "2.18.0",
       en = {
         "**Abandoning a quest lists its items:** after you abandon a quest (from ReadyQuests or the game's quest log), a window shows the items of that quest still in your bags, each with a Delete button (two clicks, one stack per click). Items another quest still needs and items that start a quest are never listed.",
