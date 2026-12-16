@@ -568,3 +568,92 @@ function Q:Debug()
         print("last abandon: none seen")
     end
 end
+
+---------------------------------------------------------------------------
+-- Usable bag item of a quest that has no quest-log usable item
+-- (e.g. "Meet at the Grave": drink the Videre Elixir). The game gives no
+-- button for it; we offer one when a bag item with a "Use:" effect
+--   * is tied to the quest by the game (GetContainerItemQuestInfo questID), or
+--   * is named, whole name, in the quest's objectives or description.
+-- Pressing it is always your click (secure item button), like the game's own.
+---------------------------------------------------------------------------
+local qtexts = {}          -- questID -> its texts (they do not change; read once)
+local usable               -- bag snapshot: { {id, name, count, icon, link, questID} } of items with a use effect
+
+local function HasUse(id)
+    local f = (C_Item and C_Item.GetItemSpell) or GetItemSpell
+    return Call(f, id) ~= nil
+end
+
+local function UsableBag()
+    if usable then return usable end
+    usable = {}
+    local byId = {}
+    for _, s in ipairs(Bags()) do
+        local e = byId[s.id]
+        if e then
+            e.count = e.count + (s.count or 1)
+            if s.quest.questID and not e.questID then e.questID = s.quest.questID end
+        elseif HasUse(s.id) then
+            e = { id = s.id, name = s.name or ItemName(s.id), count = s.count or 1, icon = s.icon,
+                questID = s.quest.questID }
+            byId[s.id] = e
+            usable[#usable + 1] = e
+        end
+    end
+    return usable
+end
+
+local function TextsOf(id)
+    local t = qtexts[id]
+    if not t then
+        t = QuestText(id, {})
+        qtexts[id] = t
+    end
+    local out = {}
+    for _, x in ipairs(ObjectiveTexts(id)) do out[#out + 1] = x:lower() end
+    for _, x in ipairs(t) do out[#out + 1] = x:lower() end
+    return out
+end
+
+-- { link, icon, charges, itemID } or nil
+function Q:UseItem(id)
+    if not id then return nil end
+    local bag = UsableBag()
+    if #bag == 0 then return nil end
+    local texts
+    for _, e in ipairs(bag) do
+        local hit = e.questID == id
+        if not hit and e.name and e.name ~= "" then
+            texts = texts or TextsOf(id)
+            local n = e.name:lower()
+            for _, t in ipairs(texts) do
+                if t:find(n, 1, true) then hit = true; break end
+            end
+        end
+        if hit then
+            return { link = "item:" .. e.id, icon = e.icon, charges = e.count, itemID = e.id, bag = true }
+        end
+    end
+end
+
+local bev, bagDue = CreateFrame("Frame"), false
+for _, e in ipairs({ "BAG_UPDATE_DELAYED", "QUEST_REMOVED" }) do pcall(bev.RegisterEvent, bev, e) end
+bev:SetScript("OnEvent", function(_, event, a)
+    if event == "QUEST_REMOVED" then
+        if a then qtexts[a] = nil end
+        return
+    end
+    if bagDue then return end
+    bagDue = true
+    C_Timer.After(0.5, function()             -- coalesced: a looted stack fires many updates
+        bagDue = false
+        local old = usable
+        usable = nil
+        local sig, was = {}, {}
+        for _, e in ipairs(UsableBag()) do sig[#sig + 1] = e.id .. "x" .. e.count end
+        for _, e in ipairs(old or {}) do was[#was + 1] = e.id .. "x" .. e.count end
+        -- refresh only when an item with a use effect came, went or was used
+        if old and table.concat(sig, ",") ~= table.concat(was, ",") and ns.RequestRefresh then ns.RequestRefresh(false) end
+    end)
+end)

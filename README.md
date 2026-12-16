@@ -20,6 +20,7 @@
 - Tags for turn-ins inside a **dungeon** or **cave**, group quests and **quest chains** (`Chain 2/4`).
 - Click a quest to travel there (Shortest Path Forever, TomTom or the game's tracking); **Route** goes through every turn-in, nearest first.
 - **Quest partners** (beta): players on the same quest near you, with Invite / Whisper.
+- **Use button** on a quest's row for its usable item, also for a bag item the quest names (the Videre Elixir in "Meet at the Grave").
 - **Abandon a quest, clean the bags:** a list of that quest's items still in your bags, each with Delete (two clicks); a quest icon on the bags lists the quest items no quest in your log uses.
 
 ## 🎨 Your way

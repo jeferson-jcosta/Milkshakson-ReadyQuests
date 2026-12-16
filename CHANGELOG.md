@@ -1,6 +1,7 @@
 # Changelog - Milkshakson - Ready Quests
 
 ## Unreleased
+- **Use button for the item a quest names:** a quest in progress without a quest-log usable item now gets the use button on its row when an item in your bags with a "Use:" effect is tied to it by the game or named (whole name) in its objectives or description, e.g. "Meet at the Grave" and the Videre Elixir. Same secure button as the game's quest items (your click), with count and cooldown.
 - **Options in tabs:** the settings page is grouped in tabs (one subject per tab) instead of one long page; the open tab is kept when you change the language (shared MilkshaksonUI v16).
 - **Where to do a quest: only when the game says it, on its own line.** A quest in progress shows "In <place>" on a line under its name, only when the game itself places it in a dungeon or cave (the quest's map pin or the game's map for the quest). Dungeon Journal data and the quest log header no longer decide it (before, a quest filed under Un'Goro Crater said "In Sunken Temple"). The Journal's "inside / before the portal" tags were removed for the same reason.
 

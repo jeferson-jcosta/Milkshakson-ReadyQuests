@@ -547,7 +547,8 @@ local function CollectQuests()
                     q.group = (not q.ready and (q.qtype == "dungeon" or q.qtype == "raid") and header) or zname or header or L.UNKNOWN_ZONE
                 end
                 if not q.ready then q.objectives = Objectives(id) end
-                q.useItem = QuestUseItem(id, q.ready)
+                -- (no quest-log item: a bag item the quest names, e.g. the Videre Elixir)
+                q.useItem = QuestUseItem(id, q.ready) or (not q.ready and ns.QuestItems and ns.QuestItems:UseItem(id)) or nil
                 list[#list + 1] = q
             end
         end
@@ -2151,11 +2152,14 @@ local function UpdateUseButtons()
             b:SetShown(ok and true or false)
             b:SetAlpha(1)
         end
-        if ok and b.logIndex then
-            if b.cd and GetQuestLogSpecialItemCooldown then
-                local start, dur, enable = GetQuestLogSpecialItemCooldown(b.logIndex)
-                if start and dur and dur > 0 and enable ~= 0 then b.cd:SetCooldown(start, dur) else b.cd:Clear() end
+        if ok and b.cd then
+            local start, dur, enable
+            if b.logIndex and GetQuestLogSpecialItemCooldown then
+                start, dur, enable = GetQuestLogSpecialItemCooldown(b.logIndex)
+            elseif b.itemID and C_Container and C_Container.GetItemCooldown then
+                start, dur, enable = C_Container.GetItemCooldown(b.itemID)
             end
+            if start and dur and dur > 0 and enable ~= 0 and enable ~= false then b.cd:SetCooldown(start, dur) else b.cd:Clear() end
         end
     end
 end
@@ -2172,7 +2176,7 @@ local function SyncUseButtons()
             b:SetAttribute("item", it.itemID and ("item:" .. it.itemID) or it.link)
             b.icon:SetTexture(it.icon)
             b.count:SetText(it.charges and it.charges > 1 and it.charges or "")
-            b.link, b.logIndex, b.questID, b.row = it.link, it.logIndex, q.id, row
+            b.link, b.logIndex, b.itemID, b.questID, b.row = it.link, it.logIndex, it.itemID, q.id, row
             if PlaceUseButton(b, row) then b:Show() else b:Hide() end
         end
     end
