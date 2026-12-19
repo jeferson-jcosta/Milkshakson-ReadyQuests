@@ -534,17 +534,19 @@ local function CollectQuests()
                     q.group = q.here and "\0here" or where or zname or header or L.UNKNOWN_ZONE
                 end
                 -- Dungeon/raid quest still in progress (quest tag from the game):
-                -- its objectives are in the dungeon, which is the quest log
-                -- header the game files it under (Uldaman, Scarlet Monastery).
-                if not q.ready and (q.qtype == "dungeon" or q.qtype == "raid") and header and not q.here then
-                    q.group = header
+                -- grouped where to do it (ns:WhereToDo: the game's dungeon), else the
+                -- zone of its pin, else "Unknown location". Never the log header alone:
+                -- Fair Reward sat under "Ironforge", its giver's city (user 2026-12-19).
+                if not q.ready and (q.qtype == "dungeon" or q.qtype == "raid") and not q.here then
+                    q.group = q.doIn or (q.map and zname) or L.UNKNOWN_ZONE
+                    if q.doIn and not q.map then q.noSpot = false end
                 end
                 if InCurrentInstance(inst, q, zname) then
                     q.dist, q.here, q.group, q.inInstance = 0, true, "\0here", true
                 elseif inst and q.here then
                     -- inside a dungeon, only its own quests are "here"
                     q.here = false
-                    q.group = (not q.ready and (q.qtype == "dungeon" or q.qtype == "raid") and header) or zname or header or L.UNKNOWN_ZONE
+                    q.group = (not q.ready and (q.qtype == "dungeon" or q.qtype == "raid") and (q.doIn or L.UNKNOWN_ZONE)) or zname or header or L.UNKNOWN_ZONE
                 end
                 if not q.ready then q.objectives = Objectives(id) end
                 -- (no quest-log item: a bag item the quest names, e.g. the Videre Elixir)

@@ -74,7 +74,42 @@ function ns:WhereToDo(q)
             return info.name
         end
     end
+    -- Dungeon / raid quest (the game's tag) filed under a header that the game's
+    -- own map list says is a dungeon map (Maraudon, Sunken Temple). A header
+    -- that is a city / zone (Fair Reward under "Ironforge", user 2026-12-19) is
+    -- only the giver's category: nothing.
+    if (q.qtype == "dungeon" or q.qtype == "raid") and ns.IsDungeonMapName(q.header) then
+        return q.header
+    end
     return nil
+end
+
+-- Names of the game's dungeon maps (client language), read once from the game's
+-- map list: true when `name` is one of them.
+local dungeonNames
+function ns.IsDungeonMapName(name)
+    if type(name) ~= "string" or name == "" or not (C_Map and C_Map.GetMapInfo) then return false end
+    if not dungeonNames then
+        dungeonNames = {}
+        local function add(info)
+            if type(info) == "table" and info.mapType == DUNGEON and type(info.name) == "string" then
+                dungeonNames[info.name] = true
+            end
+        end
+        if C_Map.GetMapChildrenInfo then
+            for _, root in ipairs({ 946, 947 }) do
+                local ok, list = pcall(C_Map.GetMapChildrenInfo, root, DUNGEON, true)
+                if ok and type(list) == "table" then for _, info in ipairs(list) do add(info) end end
+            end
+        end
+        if not next(dungeonNames) then -- no world root on this client: every map id
+            for id = 1, 4000 do
+                local ok, info = pcall(C_Map.GetMapInfo, id)
+                if ok then add(info) end
+            end
+        end
+    end
+    return dungeonNames[name] == true
 end
 
 ---------------------------------------------------------------------------

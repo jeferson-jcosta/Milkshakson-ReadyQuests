@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Ready Quests
 
+## Unreleased
+- **Dungeon quests no longer under the giver's city:** a dungeon quest in progress was grouped under its quest log header, which can be only the giver's city (e.g. "Fair Reward" under Ironforge). It is now grouped by the dungeon only when the game says it (the quest's map pin, the game's map for the quest, or a header the game's own map list names as a dungeon, such as Maraudon); otherwise under "Unknown location". The "In <dungeon>" line follows the same rule.
+
 ## 2.19.0
 - **Use button for the item a quest names:** a quest in progress without a quest-log usable item now gets the use button on its row when an item in your bags with a "Use:" effect is tied to it by the game or named (whole name) in its objectives or description, e.g. "Meet at the Grave" and the Videre Elixir. Same secure button as the game's quest items (your click), with count and cooldown.
 - **Options in tabs:** the settings page is grouped in tabs (one subject per tab) instead of one long page; the open tab is kept when you change the language (shared MilkshaksonUI v16).
