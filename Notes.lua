@@ -4,6 +4,13 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "2.19.1",
+      en = {
+        "**Dungeon quests no longer under the giver's city:** a dungeon quest in progress was grouped under its quest log header, which can be only the giver's city (e.g. \"Fair Reward\" under Ironforge). It is now grouped by the dungeon only when the game says it (the quest's map pin, the game's map for the quest, or a header the game's own map list names as a dungeon); otherwise under \"Unknown location\". The \"In <dungeon>\" line follows the same rule.",
+      },
+      pt = {
+        "Correção: **quests de masmorra não ficam mais sob a cidade de quem deu:** uma quest de masmorra em andamento era agrupada pelo cabeçalho do registro, que pode ser só a cidade de quem deu (ex.: \"Recompensa Justa\" em Altaforja). Agora fica na masmorra só quando o jogo diz (o marcador da quest no mapa, o mapa do jogo para a quest, ou um cabeçalho que a lista de mapas do próprio jogo chama de masmorra); senão em \"Local desconhecido\". A linha \"Em <masmorra>\" segue a mesma regra.",
+      } },
     { v = "2.19.0",
       en = {
         "**Use button for the item a quest names:** a quest in progress without the game's own quest item button gets one on its row when an item in your bags with a \"Use:\" effect belongs to it or is named in its text (e.g. \"Meet at the Grave\" and the Videre Elixir). It is a normal button: your click uses the item, with count and cooldown.",
