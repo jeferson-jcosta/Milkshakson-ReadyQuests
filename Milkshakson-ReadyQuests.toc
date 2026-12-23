@@ -24,6 +24,7 @@ Rewards.lua
 Completist.lua
 Extra.lua
 ReadyQuests.lua
+LFG.lua
 QuestItems.lua
 Partners.lua
 Options.lua
