@@ -194,14 +194,24 @@ function LFG:List(q)
         Log({ step = "activities", ok = ok, n = type(acts) == "table" and #acts or -1 })
         Say(L().LFG_NO_FINDER) return
     end
-    local data = { activityIDs = acts, questID = q.id, newPlayerFriendly = false }
     local active = api.HasActiveEntryInfo and api.HasActiveEntryInfo()
     local fn = (active and api.UpdateListing) or api.CreateListing
-    local ok2, res = pcall(fn, data)
-    Log({ step = active and "update" or "create", ok = ok2, res = tostring(res), n = #acts, quest = q.id,
-        active = api.HasActiveEntryInfo and tostring(api.HasActiveEntryInfo()) or "?" })
-    if ok2 and res ~= false then
+    -- 1st: with the quest. In game (2026-12-23) the server answered false to it:
+    -- the game's own Create Listing never sends a questID. 2nd, in the same
+    -- click: exactly what the game's own listing sends (zones only); the quest
+    -- text then goes in the details by hand (copy window).
+    local ok2, res = pcall(fn, { activityIDs = acts, questID = q.id, newPlayerFriendly = false })
+    local withQuest = ok2 and res ~= false
+    local ok3, res3
+    if not withQuest then ok3, res3 = pcall(fn, { activityIDs = acts, newPlayerFriendly = false }) end
+    local plain = not withQuest and ok3 and res3 ~= false
+    Log({ step = active and "update" or "create", ok = ok2, res = tostring(res), ok2 = tostring(ok3), res2 = tostring(res3),
+        n = #acts, quest = q.id, active = api.HasActiveEntryInfo and tostring(api.HasActiveEntryInfo()) or "?" })
+    if withQuest then
         Say(L().LFG_LISTED:format(QuestText(q)))
+    elseif plain then
+        Say(L().LFG_LISTED_ZONES)
+        if ns.ShowCopy then ns.ShowCopy(LFG.HelpMessage(q, true), L().LFG_COPY_TITLE) end
     else
         Say(L().LFG_REFUSED)
     end
