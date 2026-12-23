@@ -2560,6 +2560,8 @@ RunSlash = function(msg)
             local u = ns:UndiscoveredTaxi(z)
             print(("    -> icon: %s"):format(u and (#u .. " undiscovered") or "none"))
         end
+    elseif msg == "debug lfg" then
+        if ns.LFG then ns.LFG:Debug() end   -- English names, Group Finder API (LFG.lua)
     elseif msg == "debug items" then
         if ns.QuestItems then ns.QuestItems:Debug() end   -- quest items in the bags (QuestItems.lua)
     elseif msg == "debug where" then

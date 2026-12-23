@@ -66,12 +66,12 @@ local function Title(q)
     return t or "?"
 end
 
--- link (or [Title] when plain) + " (EN: English name)" when there is one
+-- link (or [Title] when plain) + " / [English name]" when there is one
 local function QuestText(q, plain)
     local title = Title(q)
     local s = (not plain and GetQuestLink and GetQuestLink(q.id)) or ("[" .. title .. "]")
     local en = LFG.EnglishName(q.id, title)
-    if en then s = s .. " (EN: " .. en .. ")" end
+    if en then s = s .. " / [" .. en .. "]" end
     return s
 end
 
@@ -185,7 +185,10 @@ end
 function LFG:List(q)
     if InCombatLockdown and InCombatLockdown() then Say(L().LFG_COMBAT) return end
     local api = C_LFGList
-    if not (api and api.CreateListing and api.GetAvailableActivities) then Say(L().LFG_NO_FINDER) return end
+    if not (api and api.CreateListing and api.GetAvailableActivities) then
+        Log({ step = "api", CreateListing = tostring(api and api.CreateListing ~= nil), GetAvailableActivities = tostring(api and api.GetAvailableActivities ~= nil) })
+        Say(L().LFG_NO_FINDER) return
+    end
     local ok, acts = pcall(api.GetAvailableActivities, QUESTS_CATEGORY)
     if not ok or type(acts) ~= "table" or #acts == 0 then
         Log({ step = "activities", ok = ok, n = type(acts) == "table" and #acts or -1 })
@@ -195,7 +198,8 @@ function LFG:List(q)
     local active = api.HasActiveEntryInfo and api.HasActiveEntryInfo()
     local fn = (active and api.UpdateListing) or api.CreateListing
     local ok2, res = pcall(fn, data)
-    Log({ step = active and "update" or "create", ok = ok2, res = tostring(res), n = #acts, quest = q.id })
+    Log({ step = active and "update" or "create", ok = ok2, res = tostring(res), n = #acts, quest = q.id,
+        active = api.HasActiveEntryInfo and tostring(api.HasActiveEntryInfo()) or "?" })
     if ok2 and res ~= false then
         Say(L().LFG_LISTED:format(QuestText(q)))
     else
@@ -236,5 +240,59 @@ function LFG:Menu(root, q)
             end
             lfm:CreateButton(Lx.MENU_HELP_SAY, function() LFG:Ask(q, "SAY", nil, true) end)
         end
+    end
+end
+
+---------------------------------------------------------------------------
+-- /rq debug lfg (Options > Diagnostics): what the game and QuestieDB answer
+---------------------------------------------------------------------------
+function LFG:Debug()
+    local get = rawget(_G, "GetLibQuestieDB")
+    print(("locale=%s GetLibQuestieDB=%s LibQuestieDB=%s"):format(tostring(GetLocale and GetLocale()), type(get), type(rawget(_G, "LibQuestieDB"))))
+    if type(get) == "function" then
+        for _, c in ipairs({ 7, 6, 5 }) do
+            local ok, lib, msg = pcall(get, c, "Milkshakson-ReadyQuests")
+            print(("  contract %d: ok=%s lib=%s msg=%s Quest=%s"):format(c, tostring(ok), type(lib), tostring(msg),
+                type(type(lib) == "table" and lib.Quest)))
+        end
+    end
+    local lib = QuestDB()
+    local Q = lib and lib.Quest
+    local n = (C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetNumQuestLogEntries()) or 0
+    for i = 1, n do
+        local info = C_QuestLog.GetInfo(i)
+        if info and not info.isHeader and info.questID then
+            local raw, got, ex = "-", "-", "-"
+            if Q then
+                local ok1, a = pcall(Q.GetRaw, info.questID, "name"); raw = ok1 and tostring(a) or ("ERR " .. tostring(a))
+                if Q.Get then local ok2, b = pcall(Q.Get, info.questID, "name"); got = ok2 and tostring(b) or ("ERR " .. tostring(b)) end
+                if Q.Exists then local ok3, c = pcall(Q.Exists, info.questID); ex = tostring(ok3 and c) end
+            end
+            print(("  #%d %s | exists=%s raw=%s get=%s -> EN=%s"):format(info.questID, tostring(info.title), ex, raw, got,
+                tostring(LFG.EnglishName(info.questID, info.title))))
+        end
+    end
+    local api = C_LFGList
+    print(("C_LFGList=%s CreateListing=%s UpdateListing=%s GetAvailableActivities=%s HasActiveEntryInfo=%s"):format(
+        type(api), tostring(api and api.CreateListing ~= nil), tostring(api and api.UpdateListing ~= nil),
+        tostring(api and api.GetAvailableActivities ~= nil), tostring(api and api.HasActiveEntryInfo and api.HasActiveEntryInfo())))
+    if api and api.GetAvailableCategories then
+        local ok, cats = pcall(api.GetAvailableCategories)
+        print("  categories: " .. (ok and type(cats) == "table" and table.concat(cats, ", ") or tostring(cats)))
+    end
+    if api and api.GetAvailableActivities then
+        local ok, acts = pcall(api.GetAvailableActivities, QUESTS_CATEGORY)
+        print(("  Quests & Zones (%d) activities: %s"):format(QUESTS_CATEGORY, ok and type(acts) == "table" and #acts or tostring(acts)))
+    end
+    print(("LFGVanilla_ToggleFrame=%s GroupFinderVanillaStyle_LoadUI=%s"):format(type(rawget(_G, "LFGVanilla_ToggleFrame")),
+        type(rawget(_G, "GroupFinderVanillaStyle_LoadUI"))))
+    local l = type(ReadyQuestsDB) == "table" and ReadyQuestsDB.lastLFG
+    if l then
+        local t = {}
+        for k, v in pairs(l) do t[#t + 1] = k .. "=" .. tostring(v) end
+        table.sort(t)
+        print("last listing: " .. table.concat(t, " "))
+    else
+        print("last listing: none")
     end
 end

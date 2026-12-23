@@ -83,6 +83,7 @@ function ns:BuildOptions(db)
         { L.CFG_DBG_KIND, function() SlashCmdList.READYQUESTS("debug kind") end, L.CFG_DBG_TIP },
         { L.CFG_DBG_WHERE, function() SlashCmdList.READYQUESTS("debug where") end, L.CFG_DBG_TIP },
         { L.CFG_DBG_ITEMS, function() SlashCmdList.READYQUESTS("debug items") end, L.CFG_DBG_TIP },
+        { L.CFG_DBG_LFG, function() SlashCmdList.READYQUESTS("debug lfg") end, L.CFG_DBG_TIP },
         { L.CFG_DBG_PERF, function() SlashCmdList.READYQUESTS("debug perf") end, L.CFG_DBG_PERF_TIP },
     })
     UI:Buttons(p, {
