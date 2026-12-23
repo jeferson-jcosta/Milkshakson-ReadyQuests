@@ -1,8 +1,7 @@
 -- LFG menu of a quest (right click > LFG): post the quest (link + what is
 -- still missing) in the group, in a chat channel you have joined, in General
 -- and Local Defense at once, or say it; look for more players; open the game's
--- Group Finder with the text to copy; or list yourself in the Group Finder
--- (Quests & Zones) with the quest. Every action comes from your own click (a
+-- Group Finder on its listing tab. Every action comes from your own click (a
 -- hardware event, as the game requires for public channels and listings);
 -- nothing is ever sent by itself.
 --
@@ -165,7 +164,10 @@ local function Log(t)
     if type(ReadyQuestsDB) == "table" then t.t = time and time() or 0; ReadyQuestsDB.lastLFG = t end
 end
 
--- Opens the Group Finder on its listing tab, and the text to copy into its details
+-- Opens the Group Finder on its listing tab (you list yourself there).
+-- Listing from the addon was tried (2026-12-23): C_LFGList.CreateListing from a
+-- click, with or without the quest, is answered false by the server on
+-- Forever, and its details box takes no pasted text: so only this shortcut.
 function LFG:OpenFinder(q)
     if InCombatLockdown and InCombatLockdown() then Say(L().LFG_COMBAT) return end
     if not rawget(_G, "LFGVanilla_ToggleFrame") and GroupFinderVanillaStyle_LoadUI then pcall(GroupFinderVanillaStyle_LoadUI) end
@@ -175,45 +177,6 @@ function LFG:OpenFinder(q)
         if not (frame and frame:IsShown()) then pcall(toggle, 1) end   -- 1 = the listing tab
     else
         Say(L().LFG_NO_FINDER)
-    end
-    if ns.ShowCopy then ns.ShowCopy(LFG.HelpMessage(q, true), L().LFG_COPY_TITLE) end
-end
-
--- Lists you (or your group) in the Group Finder, Quests & Zones, with this
--- quest: the game's own listing call, from your click. Every zone of the
--- category is ticked, as the game's Create Listing does.
-function LFG:List(q)
-    if InCombatLockdown and InCombatLockdown() then Say(L().LFG_COMBAT) return end
-    local api = C_LFGList
-    if not (api and api.CreateListing and api.GetAvailableActivities) then
-        Log({ step = "api", CreateListing = tostring(api and api.CreateListing ~= nil), GetAvailableActivities = tostring(api and api.GetAvailableActivities ~= nil) })
-        Say(L().LFG_NO_FINDER) return
-    end
-    local ok, acts = pcall(api.GetAvailableActivities, QUESTS_CATEGORY)
-    if not ok or type(acts) ~= "table" or #acts == 0 then
-        Log({ step = "activities", ok = ok, n = type(acts) == "table" and #acts or -1 })
-        Say(L().LFG_NO_FINDER) return
-    end
-    local active = api.HasActiveEntryInfo and api.HasActiveEntryInfo()
-    local fn = (active and api.UpdateListing) or api.CreateListing
-    -- 1st: with the quest. In game (2026-12-23) the server answered false to it:
-    -- the game's own Create Listing never sends a questID. 2nd, in the same
-    -- click: exactly what the game's own listing sends (zones only); the quest
-    -- text then goes in the details by hand (copy window).
-    local ok2, res = pcall(fn, { activityIDs = acts, questID = q.id, newPlayerFriendly = false })
-    local withQuest = ok2 and res ~= false
-    local ok3, res3
-    if not withQuest then ok3, res3 = pcall(fn, { activityIDs = acts, newPlayerFriendly = false }) end
-    local plain = not withQuest and ok3 and res3 ~= false
-    Log({ step = active and "update" or "create", ok = ok2, res = tostring(res), ok2 = tostring(ok3), res2 = tostring(res3),
-        n = #acts, quest = q.id, active = api.HasActiveEntryInfo and tostring(api.HasActiveEntryInfo()) or "?" })
-    if withQuest then
-        Say(L().LFG_LISTED:format(QuestText(q)))
-    elseif plain then
-        Say(L().LFG_LISTED_ZONES)
-        if ns.ShowCopy then ns.ShowCopy(LFG.HelpMessage(q, true), L().LFG_COPY_TITLE) end
-    else
-        Say(L().LFG_REFUSED)
     end
 end
 
@@ -237,7 +200,6 @@ function LFG:Menu(root, q)
     sub:CreateButton(Lx.MENU_HELP_SAY, function() LFG:Ask(q, "SAY") end)
     if sub.CreateDivider then sub:CreateDivider() end
     sub:CreateButton(Lx.MENU_FINDER, function() LFG:OpenFinder(q) end)
-    sub:CreateButton(Lx.MENU_LIST, function() LFG:List(q) end)
 
     -- In a group that still has room: look for more players
     if IsInGroup and IsInGroup() then

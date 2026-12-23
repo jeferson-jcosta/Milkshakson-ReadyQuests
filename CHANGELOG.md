@@ -2,7 +2,7 @@
 
 ## Unreleased
 - **Diagnostics "LFG / Group Finder"** (`/rq debug lfg`): what QuestieDB and the Group Finder answer, and the last listing attempt.
-- **"LFG" menu** (right click on a quest in progress, was "Ask for help"): **General + Local Defense** with one click; **Open the Group Finder** on its listing tab with the quest text to copy into its details; **List me in the Group Finder** (Quests & Zones) with the quest, the game's own listing call from your click (experimental: if the game refuses, a message says so).
+- **"LFG" menu** (right click on a quest in progress, was "Ask for help"): **General + Local Defense** with one click, and **Open the Group Finder** on its listing tab (you list yourself there: on Forever the game refuses listings made by an addon).
 - **Quest name in English too:** on a client that is not English, messages read "LFG [quest] / [English name]" for players of other languages, when the optional QuestieDB is installed.
 
 ## 2.19.2
