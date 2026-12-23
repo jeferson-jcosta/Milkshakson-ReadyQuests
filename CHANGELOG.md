@@ -1,5 +1,8 @@
 # Changelog - Milkshakson - Ready Quests
 
+## Unreleased
+- **Fix: Lua error when talking to some NPCs:** when the game hides the NPC (secret value), the quest chain learner no longer compares it (it errored "attempt to compare a secret string value").
+
 ## 2.19.1
 - **Dungeon quests no longer under the giver's city:** a dungeon quest in progress was grouped under its quest log header, which can be only the giver's city (e.g. "Fair Reward" under Ironforge). It is now grouped by the dungeon only when the game says it (the quest's map pin, the game's map for the quest, or a header the game's own map list names as a dungeon, such as Maraudon); otherwise under "Unknown location". The "In <dungeon>" line follows the same rule.
 

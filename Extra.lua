@@ -271,7 +271,10 @@ local lastTurnIn -- { id, npc, t }
 local dialogNpc
 
 local function NpcGUID()
-    return UnitGUID and UnitGUID("npc") or nil
+    local g = UnitGUID and UnitGUID("npc")
+    -- a secret value in some places: then unknown (never compared)
+    if type(g) ~= "string" or (issecretvalue and issecretvalue(g)) then return nil end
+    return g
 end
 
 local function FromSameGiver(npc)
