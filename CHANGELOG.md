@@ -1,6 +1,6 @@
 # Changelog - Milkshakson - Ready Quests
 
-## Unreleased
+## 2.19.2
 - **Fix: Lua error when talking to some NPCs:** when the game hides the NPC (secret value), the quest chain learner no longer compares it (it errored "attempt to compare a secret string value").
 
 ## 2.19.1

@@ -4,6 +4,13 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "2.19.2",
+      en = {
+        "**Lua error when talking to some NPCs:** the NPC, where the game hides it (a secret value), it is no longer compared (it gave \"attempt to compare a secret string value\" Lua errors).",
+      },
+      pt = {
+        "Correção: **erro de Lua ao falar com alguns NPCs:** o NPC, quando o jogo esconde (valor secreto), não é mais comparado (dava erro \"attempt to compare a secret string value\").",
+      } },
     { v = "2.19.1",
       en = {
         "**Dungeon quests no longer under the giver's city:** a dungeon quest in progress was grouped under its quest log header, which can be only the giver's city (e.g. \"Fair Reward\" under Ironforge). It is now grouped by the dungeon only when the game says it (the quest's map pin, the game's map for the quest, or a header the game's own map list names as a dungeon); otherwise under \"Unknown location\". The \"In <dungeon>\" line follows the same rule.",
