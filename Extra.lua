@@ -84,6 +84,36 @@ function ns:WhereToDo(q)
     return nil
 end
 
+-- Is a quest of the instance `name`? Inside an instance the game can also give
+-- the instance's map to quests of other places (The Shaper's Terrace, user
+-- 2026-12-26: Felwood, Winterspring and Blackrock Depths quests were "here"), so
+-- its map alone proves nothing: the quest must be filed under the instance's
+-- name, or be a dungeon / raid quest (game's tag) not filed under another dungeon.
+function ns.OfInstance(name, id, header)
+    if name ~= nil and header == name then return true end
+    local qtype = ns:GetQuestType(id)
+    return (qtype == "dungeon" or qtype == "raid") and not ns.IsDungeonMapName(header)
+end
+
+-- Maps of the instances visited this session: uiMapID -> instance name. Only a
+-- map of the instance itself (dungeon map, or named like it), never a zone map.
+local instMaps = {}
+ns.badPin = {} -- questID -> true: its only pin was on the map of an instance it is not from
+function ns.NoteInstanceMap()
+    if not (IsInInstance and GetInstanceInfo) then return end
+    local inside, kind = IsInInstance()
+    if not inside or kind == "pvp" or kind == "arena" then return end
+    local map = C_Map.GetBestMapForUnit("player")
+    local info, name = map and C_Map.GetMapInfo(map), (GetInstanceInfo())
+    if info and name and (info.mapType == DUNGEON or info.name == name) then instMaps[map] = name end
+end
+
+-- False: `map` is a visited instance's map and the quest is not of that instance.
+function ns.MapFits(map, id, header)
+    local name = map and instMaps[map]
+    return not name or ns.OfInstance(name, id, header)
+end
+
 -- Names of the game's dungeon maps (client language), read once from the game's
 -- map list: true when `name` is one of them.
 local dungeonNames

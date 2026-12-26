@@ -260,10 +260,14 @@ local fullPending = false
 local function RebuildPOIs()
     local t0 = clock()
     local wanted, unplaced = {}, 0
+    local headers, header = {}, nil
+    ns.NoteInstanceMap()
     for i = 1, C_QuestLog.GetNumQuestLogEntries() do
         local info = C_QuestLog.GetInfo(i)
+        if info and info.isHeader then header = info.title end
         if info and not info.isHeader and info.questID and info.questID > 0 then
             wanted[info.questID] = IsReady(info.questID) and true or false
+            headers[info.questID] = header
         end
     end
     for id in pairs(poiCache) do if wanted[id] == nil then poiCache[id] = nil end end
@@ -283,7 +287,9 @@ local function RebuildPOIs()
         if not (ok and list) then return end
         for _, poi in ipairs(list) do
             local id = poi.questID
-            if id and wanted[id] ~= nil and not found[id] and poi.x and poi.y then
+            if id and wanted[id] ~= nil and not found[id] and not ns.MapFits(m, id, headers[id]) then
+                ns.badPin[id] = true -- an instance's map also lists quests of other places
+            elseif id and wanted[id] ~= nil and not found[id] and poi.x and poi.y then
                 local p = poiCache[id]
                 if not (p and p.listedOn == m and p.rx == poi.x and p.ry == poi.y and p.ready == wanted[id]) then
                     local om, ox, oy = OwnerZone(m, poi.x, poi.y)
@@ -418,6 +424,8 @@ local function InCurrentInstance(inst, q, zname)
     -- Ready and turned in outside the dungeon (Forever Dungeon Journal): not here,
     -- even if the quest log files it under the dungeon's name.
     if q.ready and q.turnSide == "outside" then return false end
+    -- The instance's map alone is no proof (ns.OfInstance).
+    if not ns.OfInstance(inst.name, q.id, q.header) then return false end
     if q.map and q.map == inst.map then return true end
     if q.qmap and q.qmap == inst.map then return true end
     if inst.ej and q.map and EJInstance(q.map) == inst.ej then return true end
@@ -487,6 +495,10 @@ local function CollectQuests()
                 q.map, q.x, q.y = QuestLocation(id)
                 -- Zone: the game's map for the quest first (never the route), then its POI's.
                 q.qmap = ns.QuestMap(id)
+                -- The map of an instance the quest is not from: not its place.
+                local badMap = ns.badPin[id]
+                if not ns.MapFits(q.qmap, id, header) then q.qmap, badMap = nil, true end
+                if not ns.MapFits(q.map, id, header) then q.map, q.x, q.y, badMap = nil, nil, nil, true end
                 q.zone = ZoneOf(q.qmap) or ZoneOf(q.map)
 
                 -- Distance: world coordinates to the POI, else the client's own estimate.
@@ -509,7 +521,7 @@ local function CollectQuests()
                 -- map for the quest (and its log header) can be the giver's / turn-in's
                 -- (debug where 2026-12-11: Gosmologia, header + map Ironforge, no POI, oozes
                 -- elsewhere) -> "Unknown location", no distance (it would be to that map).
-                q.noSpot = (not q.ready and not q.map and q.qmap) and true or false
+                q.noSpot = (not q.ready and not q.map and (q.qmap or badMap)) and true or false
                 if q.noSpot then
                     q.here, q.group, q.dist = false, L.UNKNOWN_ZONE, nil
                 end
@@ -1552,7 +1564,7 @@ local function Row_OnEnter(self)
     elseif rawget(q, "noSpot") then
         -- the game marks no spot for it: say so, and what its map for the quest is
         GameTooltip:AddLine(L.NO_SPOT, 1, 1, 1, true)
-        GameTooltip:AddLine(L.GAME_MAP:format(where), 0.7, 0.7, 0.7, true)
+        if q.zone then GameTooltip:AddLine(L.GAME_MAP:format(where), 0.7, 0.7, 0.7, true) end
     else
         GameTooltip:AddLine(L.OBJECTIVE_AT:format(where), 1, 1, 1)
     end
@@ -2569,6 +2581,11 @@ RunSlash = function(msg)
         -- route), its POI, the route's next step, and what ReadyQuests decided
         local pmap = C_Map.GetBestMapForUnit("player")
         print(("player map %s %s, zone %s %s"):format(tostring(pmap), tostring(MapName(pmap)), tostring(ZoneOf(pmap)), tostring(MapName(ZoneOf(pmap)))))
+        print(("instance: %s | map type %s"):format(tostring(IsInInstance and IsInInstance() and GetInstanceInfo() or "-"),
+            tostring(pmap and (C_Map.GetMapInfo(pmap) or {}).mapType)))
+        local onMap = {} -- quests the game lists on the player's map, before any rule
+        local okList, listed = pcall(C_QuestLog.GetQuestsOnMap, pmap)
+        for _, poi in ipairs(okList and listed or {}) do if poi.questID then onMap[poi.questID] = true end end
         local function M(m) return m and (tostring(m) .. " " .. tostring(MapName(m))) or "-" end
         local list = CollectQuests()
         local byId = {}
@@ -2586,10 +2603,11 @@ RunSlash = function(msg)
                 local wm = C_QuestLog.GetNextWaypoint and select(2, pcall(C_QuestLog.GetNextWaypoint, id))
                 local p = poiCache[id]
                 local q = byId[id]
-                print(("#%d %s | log header=%s | ready=%s | GetQuestUiMapID(true)=%s (false)=%s | POI=%s | waypoint=%s | -> zone=%s here=%s group=%s"):format(
+                print(("#%d %s | log header=%s | ready=%s | GetQuestUiMapID(true)=%s (false)=%s | POI=%s | waypoint=%s | type=%s onPlayerMap=%s | -> zone=%s here=%s group=%s"):format(
                     id, tostring(info.title), tostring(header), tostring(IsReady(id) and true or false),
                     M(type(m1) == "number" and m1 > 0 and m1 or nil), M(type(m2) == "number" and m2 > 0 and m2 or nil),
                     p and (M(p.map) .. (" %.2f,%.2f"):format(p.x or 0, p.y or 0)) or "-", M(type(wm) == "number" and wm or nil),
+                    tostring(q and q.qtype or "-"), tostring(onMap[id] or false),
                     q and M(q.zone) or "-", q and tostring(q.here) or "-", q and tostring(q.group):gsub("%z", "") or "-"))
             end
         end

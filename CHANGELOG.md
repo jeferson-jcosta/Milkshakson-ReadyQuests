@@ -1,6 +1,8 @@
 # Changelog - Milkshakson - Ready Quests
 
 ## Unreleased
+- **Fix: quests of other places under "On this map" inside a dungeon** (Felwood, Winterspring and Blackrock Depths quests listed in The Shaper's Terrace). Being on the dungeon's map is no longer enough: the quest must be filed under that dungeon, or be a dungeon quest not filed under another one. Otherwise it goes to its own zone, or to "Unknown location" when the game gives no other place.
+- **Diagnostics "Quest places"** (`/rq debug where`) also shows the instance, the quest's type and whether the game lists it on your map.
 - **Diagnostics "LFG / Group Finder"** (`/rq debug lfg`): what QuestieDB and the Group Finder answer, and the last listing attempt.
 - **"LFG" menu** (right click on a quest in progress, was "Ask for help"): **General + Local Defense** with one click, and **Open the Group Finder** on its listing tab (you list yourself there: on Forever the game refuses listings made by an addon).
 - **Quest name in English too:** on a client that is not English, messages read "LFG [quest] / [English name]" for players of other languages, when the optional QuestieDB is installed.
