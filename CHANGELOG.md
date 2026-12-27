@@ -2,6 +2,7 @@
 
 ## Unreleased
 - **Fix: quests under "Unknown location" that do have a place** (e.g. Alas, Andorhal; Bijou's Belongings; Elven Legends). The game's data still comes first (map pin, the game's map, a dungeon name). When the game gives no place, the optional **QuestieDB** is asked, by ID, where the objectives still to do are; the zone names come from the game, and the tooltip says where the place came from. Finished objectives no longer count.
+- **Reputation quests** (e.g. Barkskin Beginnings, in Mount Hyjal): placed only when every quest that gives that reputation is of one same zone; otherwise "Unknown location".
 - **"Several places"**: a new group for quests whose objectives are in different zones; the zones are listed under the quest's name.
 - **Dire Maul and Blackrock Spire** are recognized as dungeons (the game names their maps by wing).
 - **Never a guessed place:** the quest log header is no longer used as the place of a quest (it is only a category, often the giver's city). Not known by the game nor by QuestieDB = "Unknown location".

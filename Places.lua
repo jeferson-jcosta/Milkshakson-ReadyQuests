@@ -226,6 +226,94 @@ local function Turnin(lib, z, id)
     return set
 end
 
+---------------------------------------------------------------------------
+-- Reputation objectives ("Neutral with the Barkskin Burrow", user 2026-12-27)
+---------------------------------------------------------------------------
+-- Neither the game nor QuestieDB says where a reputation is earned. It is told only
+-- when there is no doubt: EVERY quest that gives it starts in one zone, and every
+-- one whose objectives are known (at least 2) is done in that same zone. A faction
+-- with quests elsewhere (Zandalar: taken in Stranglethorn, earned in Zul'Gurub) = unknown.
+local factions, gen = {}, 0   -- [factionID] = set of zones | false (unknown) | "wait"
+local SCAN, MIN_DONE = 200, 2 -- quests read per step (spread out: no lag)
+
+local function Judge(lib, z, list)
+    local zone, done = nil, 0
+    local function same(set)
+        for a in pairs(set) do
+            if zone and zone ~= a then return false end
+            zone = a
+        end
+        return true
+    end
+    for _, id in ipairs(list) do
+        local st, set = Call(lib.Quest.Get, id, "startedBy"), {}
+        if type(st) == "table" then
+            for _, n in ipairs(type(st[1]) == "table" and st[1] or {}) do Spawns(lib, z, "Npc", n, set) end
+            for _, n in ipairs(type(st[2]) == "table" and st[2] or {}) do Spawns(lib, z, "Object", n, set) end
+        end
+        if not same(set) then return false end
+        local any = false
+        for _, e in ipairs(Objectives(lib, z, id)) do
+            if e.zones then
+                if not same(e.zones) then return false end
+                any = true
+            end
+        end
+        if any then done = done + 1 end
+    end
+    return zone ~= nil and done >= MIN_DONE and { [zone] = true } or false
+end
+
+local function FactionZones(lib, z, faction)
+    local f = factions[faction]
+    if f ~= nil then return type(f) == "table" and f or nil end
+    local ids = Call(lib.Quest.GetAllIds)
+    if type(ids) ~= "table" then factions[faction] = false; return nil end
+    factions[faction] = "wait"
+    local i, list = 0, {}
+    local function step()
+        for _ = 1, SCAN do
+            i = i + 1
+            local id = ids[i]
+            if not id then
+                local ok, r = pcall(Judge, lib, z, list)
+                factions[faction], gen = ok and r or false, gen + 1
+                if ns.RequestRefresh then ns.RequestRefresh(false) end
+                return
+            end
+            local rew = Call(lib.Quest.Get, id, "reputationReward")
+            for _, r in ipairs(type(rew) == "table" and rew or {}) do
+                if r[1] == faction and type(r[2]) == "number" and r[2] > 0 then list[#list + 1] = id; break end
+            end
+        end
+        C_Timer.After(0.05, step)
+    end
+    C_Timer.After(0.05, step)
+    return nil
+end
+
+-- the zones of the quest's unfinished reputation objective, or nil
+local function RepZones(lib, z, id, lines)
+    local o = Call(lib.Quest.Get, id, "objectives")
+    local faction = type(o) == "table" and type(o[4]) == "table" and o[4][1] or nil
+    if not faction then -- not in the data: the one faction the quest itself rewards
+        for _, r in ipairs(Call(lib.Quest.Get, id, "reputationReward") or {}) do
+            if type(r[2]) == "number" and r[2] > 0 then
+                if faction then return nil end
+                faction = r[1]
+            end
+        end
+    end
+    if not faction then return nil end
+    local d = C_Reputation and Call(C_Reputation.GetFactionDataByID, faction)
+    local name = type(d) == "table" and d.name or Call(GetFactionInfoByID, faction)
+    if type(name) ~= "string" or name == "" then name = nil end
+    for _, l in ipairs(lines) do
+        local named = name and l.text and l.text:find(name, 1, true)
+        if not l.finished and (named or (l.type == "reputation" and not name)) then return FactionZones(lib, z, faction) end
+    end
+end
+
 local function Find(id, header, ready)
     local lib, z = ns.QuestDB and ns.QuestDB(), Zones()
     if not (lib and z and lib.Quest and lib.Quest.Get and Call(lib.Quest.Exists, id)) then return nil end
@@ -235,8 +323,11 @@ local function Find(id, header, ready)
         return #ids > 0 and Answer(z, ids, header) or nil
     end
     local list, common, union = Objectives(lib, z, id), nil, {}
-    for _, e in ipairs(list) do
-        if e.zones and not Finished(lib, e, list, lines) then
+    local all, rep = {}, RepZones(lib, z, id, lines)
+    for i, e in ipairs(list) do all[i] = e end
+    if rep then all[#all + 1] = { kind = "reputation", zones = rep, open = true } end
+    for _, e in ipairs(all) do
+        if e.zones and (e.open or not Finished(lib, e, list, lines)) then
             if not common then
                 common = {}
                 for k in pairs(e.zones) do common[k] = true end
@@ -261,7 +352,7 @@ end
 -- kept until the quest changes (an objective done, ready)
 local cache = {}
 function P:Where(id, header, ready)
-    local key = { ready and "R" or "P", tostring(header) }
+    local key = { ready and "R" or "P", tostring(header), gen }
     for _, l in ipairs(Lines(id)) do key[#key + 1] = (l.finished and "1" or "0") .. (l.text and l.text ~= "" and "t" or "") end
     key = table.concat(key, "|")
     local c = cache[id]
