@@ -92,7 +92,9 @@ end
 function ns.OfInstance(name, id, header)
     if name ~= nil and header == name then return true end
     local qtype = ns:GetQuestType(id)
-    return (qtype == "dungeon" or qtype == "raid") and not ns.IsDungeonMapName(header)
+    if not (qtype == "dungeon" or qtype == "raid") or ns.IsDungeonMapName(header) then return false end
+    -- filed under a city / zone: the quest's objectives, when known, tell the dungeon
+    return not (ns.Places and name and ns.Places:InInstance(id, header, name) == false)
 end
 
 -- Maps of the instances visited this session: uiMapID -> instance name. Only a
@@ -114,8 +116,14 @@ function ns.MapFits(map, id, header)
     return not name or ns.OfInstance(name, id, header)
 end
 
--- Names of the game's dungeon maps (client language), read once from the game's
--- map list: true when `name` is one of them.
+-- Names of the game's dungeons (client language), read once from the game: its
+-- dungeon maps, and the instances / dungeon areas by ID (Dire Maul and Blackrock
+-- Spire are not map names: their maps are named by wing, so their quests were
+-- "Unknown location", user 2026-12-27). True when `name` is one of them.
+local INSTANCES = { 33, 34, 36, 43, 47, 48, 70, 90, 109, 129, 189, 209, 229, 230, 249, 289, 309, 329, 349, 389, 409,
+    429, 469, 509, 531, 533, 2959, 2970, 2974, 2994, 2998, 2999, 3001, 3039, 3065 }
+local AREAS = { 209, 491, 717, 718, 719, 721, 722, 796, 1176, 1337, 1417, 1477, 1581, 1583, 1584, 1977, 2017, 2057,
+    2100, 2159, 2437, 2557, 2677, 2717, 3428, 3429, 3456 }
 local dungeonNames
 function ns.IsDungeonMapName(name)
     if type(name) ~= "string" or name == "" or not (C_Map and C_Map.GetMapInfo) then return false end
@@ -138,6 +146,16 @@ function ns.IsDungeonMapName(name)
                 if ok then add(info) end
             end
         end
+        local function named(f, id, not_)
+            if type(f) ~= "function" then return end
+            local ok, n = pcall(f, id)
+            if ok and not (issecretvalue and issecretvalue(n)) and type(n) == "string" and n ~= "" and n ~= not_ then
+                dungeonNames[n] = true
+            end
+        end
+        local here = GetRealZoneText and GetRealZoneText() -- (never the zone you are in, should an ID be unknown)
+        for _, id in ipairs(INSTANCES) do named(GetRealZoneText, id, here) end
+        for _, id in ipairs(AREAS) do named(C_Map.GetAreaInfo, id) end
     end
     return dungeonNames[name] == true
 end

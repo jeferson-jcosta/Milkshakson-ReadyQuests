@@ -424,6 +424,7 @@ local function InCurrentInstance(inst, q, zname)
     -- Ready and turned in outside the dungeon (Forever Dungeon Journal): not here,
     -- even if the quest log files it under the dungeon's name.
     if q.ready and q.turnSide == "outside" then return false end
+    if q.known then return not q.ready and ns.Places:InInstance(q.id, q.header, inst.name) == true end
     -- The instance's map alone is no proof (ns.OfInstance).
     if not ns.OfInstance(inst.name, q.id, q.header) then return false end
     if q.map and q.map == inst.map then return true end
@@ -554,9 +555,26 @@ local function CollectQuests()
                     q.group = q.doIn or (q.map and zname) or L.UNKNOWN_ZONE
                     if q.doIn and not q.map then q.noSpot = false end
                 end
+                -- The game says no place (no pin, no map of its own, no dungeon): what is
+                -- known of the unfinished objectives, by ID (Places.lua); else "Unknown
+                -- location". Never the log header: it is only a category.
+                if not q.map and not q.doIn and not q.turnInElsewhere and (not q.ready or not q.qmap) then
+                    local w = ns.Places and ns.Places:Where(id, header, q.ready)
+                    q.known, q.here, q.dist, q.eta = w, false, nil, nil
+                    if not w then
+                        q.group, q.noSpot = L.UNKNOWN_ZONE, not q.ready
+                    else
+                        q.noSpot = false
+                        q.zone = w.map and ZoneOf(w.map) or nil
+                        if not q.ready and (w.several or w.dungeon) then q.doIn = w.name end
+                        q.here = (not inst and q.zone ~= nil and q.zone == pzone) or false
+                        q.group = q.here and "\0here" or (w.several and L.SEVERAL_ZONES) or MapName(q.zone) or w.name
+                        zname = MapName(q.zone) or w.name
+                    end
+                end
                 if InCurrentInstance(inst, q, zname) then
                     q.dist, q.here, q.group, q.inInstance = 0, true, "\0here", true
-                elseif inst and q.here then
+                elseif inst and q.here and not q.known then
                     -- inside a dungeon, only its own quests are "here"
                     q.here = false
                     q.group = (not q.ready and (q.qtype == "dungeon" or q.qtype == "raid") and (q.doIn or L.UNKNOWN_ZONE)) or zname or header or L.UNKNOWN_ZONE
@@ -1558,7 +1576,7 @@ local function Row_OnEnter(self)
         GameTooltip:SetText(q.title)
     end
     GameTooltip:AddLine(" ")
-    local where = MapName(q.zone) or q.header or L.UNKNOWN_ZONE
+    local where = q.known and (MapName(q.zone) or q.known.name or L.SEVERAL_ZONES) or MapName(q.zone) or L.UNKNOWN_ZONE
     if q.ready then
         GameTooltip:AddLine(L.TURNIN_AT:format(where), 1, 1, 1)
     elseif rawget(q, "noSpot") then
@@ -1568,6 +1586,7 @@ local function Row_OnEnter(self)
     else
         GameTooltip:AddLine(L.OBJECTIVE_AT:format(where), 1, 1, 1)
     end
+    if q.known then GameTooltip:AddLine(L.FROM_QUESTDB, 0.7, 0.7, 0.7, true) end
     if q.map and q.x then
         GameTooltip:AddLine(("%.1f, %.1f"):format(q.x * 100, q.y * 100), 0.7, 0.7, 0.7)
     end
@@ -2603,11 +2622,12 @@ RunSlash = function(msg)
                 local wm = C_QuestLog.GetNextWaypoint and select(2, pcall(C_QuestLog.GetNextWaypoint, id))
                 local p = poiCache[id]
                 local q = byId[id]
-                print(("#%d %s | log header=%s | ready=%s | GetQuestUiMapID(true)=%s (false)=%s | POI=%s | waypoint=%s | type=%s onPlayerMap=%s | -> zone=%s here=%s group=%s"):format(
+                print(("#%d %s | log header=%s | ready=%s | GetQuestUiMapID(true)=%s (false)=%s | POI=%s | waypoint=%s | type=%s onPlayerMap=%s dungeonHeader=%s db=%s | -> zone=%s here=%s group=%s"):format(
                     id, tostring(info.title), tostring(header), tostring(IsReady(id) and true or false),
                     M(type(m1) == "number" and m1 > 0 and m1 or nil), M(type(m2) == "number" and m2 > 0 and m2 or nil),
                     p and (M(p.map) .. (" %.2f,%.2f"):format(p.x or 0, p.y or 0)) or "-", M(type(wm) == "number" and wm or nil),
                     tostring(q and q.qtype or "-"), tostring(onMap[id] or false),
+                    tostring(ns.IsDungeonMapName(header)), q and q.known and tostring(q.known.name or "several") or "-",
                     q and M(q.zone) or "-", q and tostring(q.here) or "-", q and tostring(q.group):gsub("%z", "") or "-"))
             end
         end

@@ -43,6 +43,8 @@ Every command is also a button in the addon's window or options page (Options > 
 ## 🔌 Optional integrations
 Shortest Path Forever, TomTom, Pawn, GearQuest Forever, Auctionator, Questie, QuestMaster, EllesmereUI, Forever Dungeon Journal, Quest Completist, Milkshakson-Phone. Everything works with the game alone.
 
+**QuestieDB:** where a quest is done when the game itself does not say it. The game always comes first; without QuestieDB such a quest is listed under "Unknown location".
+
 **Needs Forever Dungeon Journal:** whether a dungeon quest is done inside the instance or before its portal, and whether its turn-in is inside or outside (the game does not give this). Without it, the quest still shows its dungeon and the tooltip says what is missing.
 
 ## 📦 Install

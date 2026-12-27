@@ -1,5 +1,11 @@
 # Changelog - Milkshakson - Ready Quests
 
+## Unreleased
+- **Fix: quests under "Unknown location" that do have a place** (e.g. Alas, Andorhal; Bijou's Belongings; Elven Legends). The game's data still comes first (map pin, the game's map, a dungeon name). When the game gives no place, the optional **QuestieDB** is asked, by ID, where the objectives still to do are; the zone names come from the game, and the tooltip says where the place came from. Finished objectives no longer count.
+- **"Several places"**: a new group for quests whose objectives are in different zones; the zones are listed under the quest's name.
+- **Dire Maul and Blackrock Spire** are recognized as dungeons (the game names their maps by wing).
+- **Never a guessed place:** the quest log header is no longer used as the place of a quest (it is only a category, often the giver's city). Not known by the game nor by QuestieDB = "Unknown location".
+
 ## 2.20.0
 - **Fix: quests of other places under "On this map" inside a dungeon** (Felwood, Winterspring and Blackrock Depths quests listed in The Shaper's Terrace). Being on the dungeon's map is no longer enough: the quest must be filed under that dungeon, or be a dungeon quest not filed under another one. Otherwise it goes to its own zone, or to "Unknown location" when the game gives no other place.
 - **Diagnostics "Quest places"** (`/rq debug where`) also shows the instance, the quest's type and whether the game lists it on your map.

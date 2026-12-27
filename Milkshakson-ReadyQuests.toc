@@ -25,6 +25,7 @@ Completist.lua
 Extra.lua
 ReadyQuests.lua
 LFG.lua
+Places.lua
 QuestItems.lua
 Partners.lua
 Options.lua

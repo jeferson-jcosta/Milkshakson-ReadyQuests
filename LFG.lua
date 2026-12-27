@@ -38,6 +38,8 @@ local function QuestDB()
     return qdb or nil
 end
 
+ns.QuestDB = QuestDB   -- (Places.lua: where a quest is done when the game does not say)
+
 local function IsEnglishClient()
     local loc = GetLocale and GetLocale() or "enUS"
     return loc == "enUS" or loc == "enGB"
