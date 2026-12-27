@@ -4,6 +4,19 @@
 local ADDON, ns = ...
 
 ns.NOTES = {
+    { v = "2.20.0",
+      en = {
+        "**\"LFG\" menu** (right click on a quest in progress, was \"Ask for help\"): **General + Local Defense** with one click, and **Open the Group Finder** on its listing tab, where you list yourself.",
+        "**Quest name in English too:** on a client that is not English, messages read \"LFG [quest] / [English name]\", so players of other languages understand (needs the optional QuestieDB).",
+        "**Diagnostics:** \"LFG / Group Finder\" is new, and \"Quest places\" also shows the dungeon you are in and the quest's type.",
+        "**Quests of other places under \"On this map\" inside a dungeon** (Felwood and Winterspring quests listed in The Shaper's Terrace): a quest now counts as the dungeon's only when it is filed under it, or is a dungeon quest not filed under another dungeon. The others go to their own zone, or to \"Unknown location\".",
+      },
+      pt = {
+        "**Menu \"LFG\"** (botão direito numa quest em andamento, antes \"Pedir ajuda\"): **Geral + Defesa Local** com um clique, e **Abrir o Localizador de Grupos** na aba de anúncio, onde você se anuncia.",
+        "**Nome da quest em inglês também:** num jogo que não está em inglês, as mensagens saem \"LFG [quest] / [nome em inglês]\", para jogadores de outros idiomas entenderem (precisa do QuestieDB, opcional).",
+        "**Diagnóstico:** \"LFG / Localizador de Grupos\" é novo, e \"Lugares das quests\" mostra também a masmorra em que você está e o tipo da quest.",
+        "Correção: **quests de outros lugares em \"Neste mapa\" dentro de uma masmorra** (quests da Selva Maleva e de Hibérnia no Terraço do Moldador): a quest só conta como da masmorra quando está no log sob o nome dela, ou é de masmorra e não está sob o nome de outra. As demais vão para a própria zona, ou para \"Local desconhecido\".",
+      } },
     { v = "2.19.2",
       en = {
         "**Lua error when talking to some NPCs:** the NPC, where the game hides it (a secret value), it is no longer compared (it gave \"attempt to compare a secret string value\" Lua errors).",
